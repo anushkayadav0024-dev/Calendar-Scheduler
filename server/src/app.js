@@ -1,0 +1,34 @@
+const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
+
+const app = express();
+
+// Adds secure HTTP response headers (X-Content-Type-Options, etc.)
+app.use(helmet());
+
+// Allows the React frontend origin to call this API
+const allowedOrigin = process.env.CLIENT_URL || "http://localhost:5173";
+app.use(
+  cors({
+    origin: allowedOrigin,
+    credentials: true,
+  })
+);
+
+// Parses incoming JSON request bodies into req.body
+app.use(express.json());
+
+// Health check endpoint to verify the server is running
+app.get("/api/health", (req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
+// 404 handler for unknown routes (must come after all real routes)
+app.use(notFoundHandler);
+
+// Centralized error handler (must be the last middleware)
+app.use(errorHandler);
+
+module.exports = app;
