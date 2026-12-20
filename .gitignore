@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Environment variables (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# SQLite database files (local dev database — never commit)
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+server/prisma/dev.db
+
+# Note on Prisma migrations:
+# Keep server/prisma/migrations/ and migration_lock.toml tracked in Git
+# so the schema history stays reproducible.
+# (When switching from SQLite to PostgreSQL later, regenerate migrations for Postgres.)
+
+# Build outputs
+dist/
+build/
+coverage/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

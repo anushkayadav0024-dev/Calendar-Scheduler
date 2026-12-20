@@ -1,0 +1,101 @@
+// Prisma schema configured for SQLite (local development).
+// We may migrate the datasource provider to "postgresql" at deployment.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  username     String   @unique
+  timezone     String   @default("UTC")
+  createdAt    DateTime @default(now())
+
+  eventTypes            EventType[]
+  availabilityRules     AvailabilityRule[]
+  availabilityOverrides AvailabilityOverride[]
+  hostedBookings        Booking[]              @relation("HostBookings")
+}
+
+model EventType {
+  id              String  @id @default(cuid())
+  userId          String
+  title           String
+  slug            String
+  description     String?
+  durationMin     Int
+  bufferBeforeMin Int     @default(0)
+  bufferAfterMin  Int     @default(0)
+  minNoticeHours  Int     @default(2)
+  maxDaysAhead    Int     @default(60)
+  isActive        Boolean @default(true)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+
+  // Different hosts can share the same slug (e.g., "30-min"),
+  // but one host cannot have two event types with the same slug.
+  @@unique([userId, slug])
+}
+
+model AvailabilityRule {
+  id        String @id @default(cuid())
+  userId    String
+  // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+  dayOfWeek Int
+  // Local time in host's timezone, stored as "HH:mm" (e.g., "09:00")
+  startTime String
+  endTime   String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dayOfWeek])
+}
+
+model AvailabilityOverride {
+  id            String  @id @default(cuid())
+  userId        String
+  // Local calendar date in host's timezone, stored as "YYYY-MM-DD"
+  date          String
+  isUnavailable Boolean @default(false)
+  // Optional custom hours ("HH:mm") when isUnavailable is false
+  startTime     String?
+  endTime       String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+model Booking {
+  id              String   @id @default(cuid())
+  eventTypeId     String
+  hostId          String
+  guestName       String
+  guestEmail      String
+  guestTimezone   String
+  // Always stored in UTC; converted to host/guest timezone on the frontend or API
+  startAt         DateTime
+  endAt           DateTime
+  // SQLite does not support Prisma enums, so status is a String.
+  // Allowed values (enforced by Zod/app logic): "CONFIRMED" | "CANCELLED"
+  status          String   @default("CONFIRMED")
+  cancelToken     String   @unique
+  rescheduleToken String   @unique
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  eventType EventType @relation(fields: [eventTypeId], references: [id], onDelete: Cascade)
+  host      User      @relation("HostBookings", fields: [hostId], references: [id], onDelete: Cascade)
+
+  @@index([hostId, startAt, endAt])
+  @@index([eventTypeId])
+}
