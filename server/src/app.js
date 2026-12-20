@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
+const authRoutes = require("./routes/auth.routes");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -24,6 +25,9 @@ app.use(express.json());
 app.get("/api/health", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
+
+// Authentication routes (rate-limited inside auth.routes.js)
+app.use("/api/auth", authRoutes);
 
 // 404 handler for unknown routes (must come after all real routes)
 app.use(notFoundHandler);
