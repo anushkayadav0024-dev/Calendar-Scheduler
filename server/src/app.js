@@ -3,6 +3,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const authRoutes = require("./routes/auth.routes");
 const categoryRoutes = require("./routes/category.routes");
+const taskRoutes = require("./routes/task.routes");
 const availabilityRoutes = require("./routes/availability.routes");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
@@ -33,6 +34,9 @@ app.use("/api/auth", authRoutes);
 
 // Category CRUD routes (protected inside category.routes.js)
 app.use("/api/categories", categoryRoutes);
+
+// Task CRUD, move, copy-day, and conflict checking (protected inside task.routes.js)
+app.use("/api/tasks", taskRoutes);
 
 // Host availability rules & date overrides (protected inside availability.routes.js)
 app.use("/api/availability", availabilityRoutes);
