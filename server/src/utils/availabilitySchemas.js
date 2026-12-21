@@ -12,10 +12,29 @@ const DAY_NAMES = [
 
 // Strict 24-hour "HH:mm" format (00:00 through 23:59)
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+// Strict "YYYY-MM-DD" date string (SQLite stores dates as text)
+const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 function timeToMinutes(timeStr) {
   const [hours, minutes] = timeStr.split(":").map(Number);
   return hours * 60 + minutes;
+}
+
+// Ensures strings like "2026-02-31" are rejected even though they match DATE_REGEX
+function isValidCalendarDate(dateStr) {
+  if (!DATE_REGEX.test(dateStr)) return false;
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
+
+// Simple UTC "YYYY-MM-DD" string for today (no timezone math in Phase 2)
+function getTodayDateString() {
+  return new Date().toISOString().slice(0, 10);
 }
 
 const timeStringSchema = z
@@ -92,10 +111,62 @@ const putAvailabilitySchema = z
     }
   });
 
+const createOverrideSchema = z
+  .object({
+    date: z
+      .string()
+      .trim()
+      .refine((value) => isValidCalendarDate(value), {
+        message: 'Date must be a valid calendar date in "YYYY-MM-DD" format',
+      })
+      .refine((value) => value >= getTodayDateString(), {
+        message: "Override date cannot be in the past",
+      }),
+    isUnavailable: z.boolean(),
+    startTime: timeStringSchema.nullable().optional(),
+    endTime: timeStringSchema.nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.isUnavailable) {
+      return;
+    }
+
+    if (!data.startTime) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["startTime"],
+        message: "startTime is required when custom hours are enabled",
+      });
+    }
+
+    if (!data.endTime) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endTime"],
+        message: "endTime is required when custom hours are enabled",
+      });
+    }
+
+    if (
+      data.startTime &&
+      data.endTime &&
+      timeToMinutes(data.endTime) <= timeToMinutes(data.startTime)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endTime"],
+        message: "endTime must be after startTime",
+      });
+    }
+  });
+
 module.exports = {
   TIME_REGEX,
+  DATE_REGEX,
   DAY_NAMES,
   timeToMinutes,
+  getTodayDateString,
   timeStringSchema,
   putAvailabilitySchema,
+  createOverrideSchema,
 };

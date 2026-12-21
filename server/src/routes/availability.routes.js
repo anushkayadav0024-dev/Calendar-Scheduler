@@ -2,7 +2,10 @@ const express = require("express");
 const requireAuth = require("../middleware/auth");
 const validate = require("../middleware/validate");
 const availabilityController = require("../controllers/availability.controller");
-const { putAvailabilitySchema } = require("../utils/availabilitySchemas");
+const {
+  putAvailabilitySchema,
+  createOverrideSchema,
+} = require("../utils/availabilitySchemas");
 
 const router = express.Router();
 
@@ -11,5 +14,13 @@ router.use(requireAuth);
 
 router.get("/", availabilityController.getRules);
 router.put("/", validate(putAvailabilitySchema), availabilityController.replaceRules);
+
+router.get("/overrides", availabilityController.listOverrides);
+router.post(
+  "/overrides",
+  validate(createOverrideSchema),
+  availabilityController.createOverride
+);
+router.delete("/overrides/:id", availabilityController.deleteOverride);
 
 module.exports = router;
