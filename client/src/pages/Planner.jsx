@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { listCategoriesApi } from "../api/categories";
 import { listTasksApi } from "../api/tasks";
 import CalendarHeader from "../components/planner/CalendarHeader";
+import TaskBlock from "../components/planner/TaskBlock";
 import WeekGrid from "../components/planner/WeekGrid";
 import { parseApiError } from "../utils/errors";
 import {
@@ -9,6 +10,7 @@ import {
   formatRangeLabel,
   getTodayStr,
   getWeekDates,
+  layoutDayTasks,
 } from "../utils/time";
 
 function getDefaultView() {
@@ -60,6 +62,18 @@ export default function PlannerPage() {
       });
   }, []);
 
+  const tasksByDate = useMemo(() => {
+    const grouped = new Map();
+    for (const date of visibleDates) {
+      grouped.set(date, []);
+    }
+    for (const task of tasks) {
+      if (!grouped.has(task.date)) grouped.set(task.date, []);
+      grouped.get(task.date).push(task);
+    }
+    return grouped;
+  }, [tasks, visibleDates]);
+
   function handlePrev() {
     setAnchorDate((prev) => addDays(prev, view === "week" ? -7 : -1));
   }
@@ -109,6 +123,11 @@ export default function PlannerPage() {
           dates={visibleDates}
           todayStr={todayStr}
           onEmptySlotClick={() => {}}
+          renderDayContent={(date) =>
+            layoutDayTasks(tasksByDate.get(date) || []).map((layout) => (
+              <TaskBlock key={layout.task.id} layout={layout} />
+            ))
+          }
         />
       )}
 
