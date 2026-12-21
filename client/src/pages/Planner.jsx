@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listCategoriesApi } from "../api/categories";
 import { listTasksApi } from "../api/tasks";
 import CalendarHeader from "../components/planner/CalendarHeader";
 import TaskBlock from "../components/planner/TaskBlock";
+import TaskModal from "../components/planner/TaskModal";
 import WeekGrid from "../components/planner/WeekGrid";
 import { parseApiError } from "../utils/errors";
 import {
@@ -29,6 +30,25 @@ export default function PlannerPage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
+  const [modalInitialValues, setModalInitialValues] = useState(null);
+
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  const showToast = useCallback((message, tone = "success") => {
+    setToast({ message, tone });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 4000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const visibleDates = useMemo(() => {
     return view === "week" ? getWeekDates(anchorDate) : [anchorDate];
@@ -86,6 +106,42 @@ export default function PlannerPage() {
     setAnchorDate(getTodayStr());
   }
 
+  function openNewTaskModal(defaults = {}) {
+    setEditingTask(null);
+    setModalInitialValues({
+      date: defaults.date || anchorDate,
+      startTime: defaults.startTime || "09:00",
+      endTime: defaults.endTime || "10:00",
+    });
+    setModalOpen(true);
+  }
+
+  function openEditTaskModal(task) {
+    setEditingTask(task);
+    setModalInitialValues(null);
+    setModalOpen(true);
+  }
+
+  async function handleTaskSaved(result) {
+    await fetchTasks();
+    const conflictCount = result.conflicts?.length || 0;
+    if (conflictCount > 0) {
+      showToast(
+        `Saved, overlaps with ${conflictCount} ${
+          conflictCount === 1 ? "task" : "tasks"
+        }`,
+        "warning"
+      );
+    } else {
+      showToast("Task saved", "success");
+    }
+  }
+
+  async function handleTaskDeleted() {
+    await fetchTasks();
+    showToast("Task deleted", "success");
+  }
+
   return (
     <main className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
       <CalendarHeader
@@ -95,7 +151,7 @@ export default function PlannerPage() {
         onPrev={handlePrev}
         onToday={handleToday}
         onNext={handleNext}
-        onNewTask={() => {}}
+        onNewTask={() => openNewTaskModal()}
       />
 
       {error && (
@@ -122,17 +178,42 @@ export default function PlannerPage() {
         <WeekGrid
           dates={visibleDates}
           todayStr={todayStr}
-          onEmptySlotClick={() => {}}
+          onEmptySlotClick={openNewTaskModal}
           renderDayContent={(date) =>
             layoutDayTasks(tasksByDate.get(date) || []).map((layout) => (
-              <TaskBlock key={layout.task.id} layout={layout} />
+              <TaskBlock
+                key={layout.task.id}
+                layout={layout}
+                onClick={openEditTaskModal}
+              />
             ))
           }
         />
       )}
 
-      {/* Keep unused state referenced in upcoming commits */}
-      <span className="hidden" data-categories-count={categories.length} />
+      {modalOpen && (
+        <TaskModal
+          task={editingTask}
+          initialValues={modalInitialValues}
+          categories={categories}
+          onClose={() => setModalOpen(false)}
+          onSaved={handleTaskSaved}
+          onDeleted={handleTaskDeleted}
+        />
+      )}
+
+      {toast && (
+        <div
+          role="status"
+          className={`fixed right-5 bottom-5 z-50 rounded-lg border px-4 py-2.5 text-sm font-medium shadow-lg ${
+            toast.tone === "warning"
+              ? "border-amber-300 bg-amber-50 text-amber-900"
+              : "border-emerald-200 bg-emerald-50 text-emerald-800"
+          }`}
+        >
+          {toast.message}
+        </div>
+      )}
     </main>
   );
 }
