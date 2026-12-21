@@ -97,10 +97,19 @@ async function getCurrentUser(userId) {
   return user;
 }
 
+async function updateCurrentUser(userId, data) {
+  return prisma.user.update({
+    where: { id: userId },
+    data,
+    select: PUBLIC_USER_SELECT,
+  });
+}
+
 module.exports = {
   PUBLIC_USER_SELECT,
   getJwtSecret,
   registerUser,
   loginUser,
   getCurrentUser,
+  updateCurrentUser,
 };

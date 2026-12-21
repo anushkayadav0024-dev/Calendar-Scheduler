@@ -1,4 +1,14 @@
 const { z } = require("zod");
+const { IANAZone } = require("luxon");
+
+const timezoneSchema = z
+  .string()
+  .trim()
+  .min(1, "Timezone is required")
+  .max(64, "Timezone must be at most 64 characters")
+  .refine((tz) => IANAZone.isValidZone(tz), {
+    message: "Please provide a valid IANA timezone (e.g. Asia/Kolkata, UTC)",
+  });
 
 const registerSchema = z.object({
   name: z
@@ -20,7 +30,7 @@ const registerSchema = z.object({
       /^[a-z0-9-]+$/,
       "Username may only contain lowercase letters, numbers, and hyphens"
     ),
-  timezone: z.string().trim().min(1).max(64).optional().default("UTC"),
+  timezone: timezoneSchema.optional().default("UTC"),
 });
 
 const loginSchema = z.object({
@@ -28,7 +38,22 @@ const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+const updateMeSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Name must be at least 2 characters")
+      .max(100, "Name must be at most 100 characters")
+      .optional(),
+    timezone: timezoneSchema.optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "Provide at least one field to update",
+  });
+
 module.exports = {
   registerSchema,
   loginSchema,
+  updateMeSchema,
 };
