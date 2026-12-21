@@ -4,7 +4,6 @@ const helmet = require("helmet");
 const authRoutes = require("./routes/auth.routes");
 const eventTypeRoutes = require("./routes/eventType.routes");
 const availabilityRoutes = require("./routes/availability.routes");
-const publicRoutes = require("./routes/public.routes");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -37,9 +36,6 @@ app.use("/api/event-types", eventTypeRoutes);
 
 // Host availability rules & date overrides (protected inside availability.routes.js)
 app.use("/api/availability", availabilityRoutes);
-
-// Public host profile & event type lookup (no auth, rate-limited inside public.routes.js)
-app.use("/api/public", publicRoutes);
 
 // 404 handler for unknown routes (must come after all real routes)
 app.use(notFoundHandler);
