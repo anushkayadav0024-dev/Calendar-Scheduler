@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function EventTypeCard({
   eventType,
@@ -8,6 +8,27 @@ export default function EventTypeCard({
   deleting,
 }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  async function handleCopyLink() {
+    const publicUrl = `${window.location.origin}/${username}/${eventType.slug}`;
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      setCopied(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API may be blocked in restricted contexts
+      setCopied(false);
+    }
+  }
 
   return (
     <article className="flex h-full flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -78,7 +99,14 @@ export default function EventTypeCard({
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 transition hover:bg-indigo-100"
+            >
+              {copied ? "Copied!" : "Copy link"}
+            </button>
             <button
               type="button"
               onClick={() => onEdit(eventType)}

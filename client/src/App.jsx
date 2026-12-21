@@ -6,6 +6,8 @@ import AvailabilityPage from "./pages/AvailabilityPage";
 import DashboardPage from "./pages/DashboardPage";
 import EventTypesPage from "./pages/EventTypesPage";
 import LoginPage from "./pages/LoginPage";
+import PublicEventTypePage from "./pages/PublicEventTypePage";
+import PublicProfilePage from "./pages/PublicProfilePage";
 import RegisterPage from "./pages/RegisterPage";
 
 function AppLayout() {
@@ -34,6 +36,9 @@ export default function App() {
           </Route>
 
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          {/* Static routes above always match before dynamic /:username routes */}
+          <Route path="/:username" element={<PublicProfilePage />} />
+          <Route path="/:username/:slug" element={<PublicEventTypePage />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </BrowserRouter>
