@@ -3,6 +3,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const authRoutes = require("./routes/auth.routes");
 const eventTypeRoutes = require("./routes/eventType.routes");
+const availabilityRoutes = require("./routes/availability.routes");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -32,6 +33,9 @@ app.use("/api/auth", authRoutes);
 
 // Event type CRUD routes (protected inside eventType.routes.js)
 app.use("/api/event-types", eventTypeRoutes);
+
+// Host availability rules & date overrides (protected inside availability.routes.js)
+app.use("/api/availability", availabilityRoutes);
 
 // 404 handler for unknown routes (must come after all real routes)
 app.use(notFoundHandler);
