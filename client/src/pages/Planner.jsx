@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listCategoriesApi } from "../api/categories";
-import { listTasksApi } from "../api/tasks";
+import { listTasksApi, updateTaskApi } from "../api/tasks";
 import CalendarHeader from "../components/planner/CalendarHeader";
+import DaySidebar from "../components/planner/DaySidebar";
 import TaskBlock from "../components/planner/TaskBlock";
 import TaskModal from "../components/planner/TaskModal";
 import WeekGrid from "../components/planner/WeekGrid";
@@ -30,6 +31,7 @@ export default function PlannerPage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [togglingId, setTogglingId] = useState(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
@@ -142,6 +144,38 @@ export default function PlannerPage() {
     showToast("Task deleted", "success");
   }
 
+  async function handleToggleDone(task) {
+    const nextStatus = task.status === "DONE" ? "PENDING" : "DONE";
+    setTogglingId(task.id);
+    try {
+      await updateTaskApi(task.id, { status: nextStatus });
+      await fetchTasks();
+    } catch (err) {
+      setError(parseApiError(err, "Failed to update task status.").message);
+    } finally {
+      setTogglingId(null);
+    }
+  }
+
+  const dayGrid = (
+    <WeekGrid
+      dates={visibleDates}
+      todayStr={todayStr}
+      onEmptySlotClick={openNewTaskModal}
+      renderDayContent={(date) =>
+        layoutDayTasks(tasksByDate.get(date) || []).map((layout) => (
+          <TaskBlock
+            key={layout.task.id}
+            layout={layout}
+            onClick={openEditTaskModal}
+            onToggleDone={handleToggleDone}
+            toggling={togglingId === layout.task.id}
+          />
+        ))
+      }
+    />
+  );
+
   return (
     <main className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
       <CalendarHeader
@@ -174,21 +208,21 @@ export default function PlannerPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
           Loading schedule...
         </div>
+      ) : view === "day" ? (
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          {dayGrid}
+          <DaySidebar
+            key={anchorDate}
+            date={anchorDate}
+            tasks={tasksByDate.get(anchorDate) || []}
+            onTaskClick={openEditTaskModal}
+            onToggleDone={handleToggleDone}
+            togglingId={togglingId}
+            onActionComplete={fetchTasks}
+          />
+        </div>
       ) : (
-        <WeekGrid
-          dates={visibleDates}
-          todayStr={todayStr}
-          onEmptySlotClick={openNewTaskModal}
-          renderDayContent={(date) =>
-            layoutDayTasks(tasksByDate.get(date) || []).map((layout) => (
-              <TaskBlock
-                key={layout.task.id}
-                layout={layout}
-                onClick={openEditTaskModal}
-              />
-            ))
-          }
-        />
+        dayGrid
       )}
 
       {modalOpen && (
