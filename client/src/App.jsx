@@ -3,8 +3,8 @@ import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./hooks/useAuth";
 import AvailabilityPage from "./pages/AvailabilityPage";
+import CategoriesPage from "./pages/CategoriesPage";
 import DashboardPage from "./pages/DashboardPage";
-import EventTypesPage from "./pages/EventTypesPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 
@@ -28,7 +28,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/event-types" element={<EventTypesPage />} />
+              <Route path="/categories" element={<CategoriesPage />} />
               <Route path="/availability" element={<AvailabilityPage />} />
             </Route>
           </Route>

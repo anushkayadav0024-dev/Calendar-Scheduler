@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { DateTime } from "luxon";
-import { listEventTypesApi } from "../api/eventTypes";
+import { listCategoriesApi } from "../api/categories";
 import { useAuth } from "../hooks/useAuth";
 import { parseApiError } from "../utils/errors";
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const [eventTypes, setEventTypes] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -16,8 +16,8 @@ export default function DashboardPage() {
 
     async function loadSummary() {
       try {
-        const items = await listEventTypesApi();
-        if (isMounted) setEventTypes(items);
+        const items = await listCategoriesApi();
+        if (isMounted) setCategories(items);
       } catch (err) {
         if (isMounted) {
           setError(parseApiError(err, "Could not load summary.").message);
@@ -33,7 +33,6 @@ export default function DashboardPage() {
     };
   }, []);
 
-  const activeCount = eventTypes.filter((et) => et.isActive).length;
   const hostNow = DateTime.now()
     .setZone(user?.timezone || "UTC")
     .toFormat("ccc, LLL d · h:mm a");
@@ -61,29 +60,29 @@ export default function DashboardPage() {
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">Total Event Types</p>
+          <p className="text-sm font-medium text-slate-500">Study Categories</p>
           <p className="mt-2 text-3xl font-semibold text-slate-900">
-            {loading ? "—" : eventTypes.length}
+            {loading ? "—" : categories.length}
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">
-            Active Event Types
-          </p>
-          <p className="mt-2 text-3xl font-semibold text-indigo-600">
-            {loading ? "—" : activeCount}
-          </p>
+          <p className="text-sm font-medium text-slate-500">Quick Access</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              to="/categories"
+              className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700"
+            >
+              Manage Categories
+            </Link>
+            <Link
+              to="/availability"
+              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              Availability
+            </Link>
+          </div>
         </div>
-      </div>
-
-      <div className="mt-6">
-        <Link
-          to="/event-types"
-          className="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
-        >
-          Manage Event Types
-        </Link>
       </div>
     </main>
   );
