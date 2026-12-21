@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const prisma = require("../utils/prisma");
 const AppError = require("../utils/appError");
+const { DEFAULT_CATEGORIES } = require("./category.service");
 
 const SALT_ROUNDS = 10;
 
@@ -53,6 +54,10 @@ async function registerUser({ name, email, password, username, timezone }) {
       passwordHash,
       username,
       timezone: timezone || "UTC",
+      // Seed default student planner categories atomically with the new user
+      categories: {
+        create: DEFAULT_CATEGORIES,
+      },
     },
     select: PUBLIC_USER_SELECT,
   });

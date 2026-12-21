@@ -19,31 +19,52 @@ model User {
   timezone     String   @default("UTC")
   createdAt    DateTime @default(now())
 
-  eventTypes            EventType[]
+  categories            Category[]
+  tasks                 Task[]
   availabilityRules     AvailabilityRule[]
   availabilityOverrides AvailabilityOverride[]
-  hostedBookings        Booking[]              @relation("HostBookings")
 }
 
-model EventType {
-  id              String  @id @default(cuid())
+model Category {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  // Hex color string like "#6366f1"
+  color     String
+  createdAt DateTime @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks Task[]
+
+  // Each user can have their own categories, but cannot duplicate a name
+  @@unique([userId, name])
+}
+
+model Task {
+  id              String    @id @default(cuid())
   userId          String
+  categoryId      String?
   title           String
-  slug            String
-  description     String?
-  durationMin     Int
-  bufferBeforeMin Int     @default(0)
-  bufferAfterMin  Int     @default(0)
-  minNoticeHours  Int     @default(2)
-  maxDaysAhead    Int     @default(60)
-  isActive        Boolean @default(true)
+  notes           String?
+  // Local calendar date in the user's timezone, stored as "YYYY-MM-DD"
+  date            String
+  // Local start/end times in 24-hour "HH:mm" format
+  startTime       String
+  endTime         String
+  // SQLite does not support Prisma enums, so status is a String.
+  // Allowed values (enforced by Zod): "PENDING" | "DONE" | "SKIPPED"
+  status          String    @default("PENDING")
+  recurrenceId    String?
+  remindBeforeMin Int       @default(10)
+  reminderSentAt  DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  bookings Booking[]
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
-  // Different hosts can share the same slug (e.g., "30-min"),
-  // but one host cannot have two event types with the same slug.
-  @@unique([userId, slug])
+  @@index([userId, date])
+  @@index([categoryId])
 }
 
 model AvailabilityRule {
@@ -73,29 +94,4 @@ model AvailabilityOverride {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, date])
-}
-
-model Booking {
-  id              String   @id @default(cuid())
-  eventTypeId     String
-  hostId          String
-  guestName       String
-  guestEmail      String
-  guestTimezone   String
-  // Always stored in UTC; converted to host/guest timezone on the frontend or API
-  startAt         DateTime
-  endAt           DateTime
-  // SQLite does not support Prisma enums, so status is a String.
-  // Allowed values (enforced by Zod/app logic): "CONFIRMED" | "CANCELLED"
-  status          String   @default("CONFIRMED")
-  cancelToken     String   @unique
-  rescheduleToken String   @unique
-  notes           String?
-  createdAt       DateTime @default(now())
-
-  eventType EventType @relation(fields: [eventTypeId], references: [id], onDelete: Cascade)
-  host      User      @relation("HostBookings", fields: [hostId], references: [id], onDelete: Cascade)
-
-  @@index([hostId, startAt, endAt])
-  @@index([eventTypeId])
 }

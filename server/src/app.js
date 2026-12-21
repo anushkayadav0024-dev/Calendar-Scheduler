@@ -2,7 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const authRoutes = require("./routes/auth.routes");
-const eventTypeRoutes = require("./routes/eventType.routes");
+const categoryRoutes = require("./routes/category.routes");
 const availabilityRoutes = require("./routes/availability.routes");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
@@ -31,8 +31,8 @@ app.get("/api/health", (req, res) => {
 // Authentication routes (rate-limited inside auth.routes.js)
 app.use("/api/auth", authRoutes);
 
-// Event type CRUD routes (protected inside eventType.routes.js)
-app.use("/api/event-types", eventTypeRoutes);
+// Category CRUD routes (protected inside category.routes.js)
+app.use("/api/categories", categoryRoutes);
 
 // Host availability rules & date overrides (protected inside availability.routes.js)
 app.use("/api/availability", availabilityRoutes);
