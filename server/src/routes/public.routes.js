@@ -1,6 +1,8 @@
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
+const validate = require("../middleware/validate");
 const publicController = require("../controllers/public.controller");
+const { slotsQuerySchema } = require("../utils/publicSchemas");
 
 const router = express.Router();
 
@@ -18,6 +20,11 @@ const publicLimiter = rateLimit({
 router.use(publicLimiter);
 
 router.get("/:username", publicController.getProfile);
+router.get(
+  "/:username/:slug/slots",
+  validate(slotsQuerySchema, "query"),
+  publicController.getSlots
+);
 router.get("/:username/:slug", publicController.getEventType);
 
 module.exports = router;

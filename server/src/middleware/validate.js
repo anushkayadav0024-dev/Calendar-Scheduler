@@ -14,8 +14,13 @@ function validate(schema, source = "body") {
       return next(new AppError(400, "Validation failed", details));
     }
 
-    // Replace input with Zod-parsed data (trimmed, lowercased, defaulted)
-    req[source] = result.data;
+    // Replace input with Zod-parsed data (trimmed, lowercased, defaulted).
+    // In Express 5, req.query is a getter-only property, so store parsed query on req.validatedQuery.
+    if (source === "query") {
+      req.validatedQuery = result.data;
+    } else {
+      req[source] = result.data;
+    }
     return next();
   };
 }

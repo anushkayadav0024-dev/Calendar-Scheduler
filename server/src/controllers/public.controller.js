@@ -1,4 +1,5 @@
 const publicService = require("../services/public.service");
+const slotsService = require("../services/slots.service");
 
 async function getProfile(req, res, next) {
   try {
@@ -21,7 +22,23 @@ async function getEventType(req, res, next) {
   }
 }
 
+async function getSlots(req, res, next) {
+  try {
+    const { date, tz } = req.validatedQuery;
+    const slots = await slotsService.getAvailableSlots({
+      username: req.params.username,
+      slug: req.params.slug,
+      date,
+      guestTimezone: tz,
+    });
+    return res.status(200).json({ slots });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   getProfile,
   getEventType,
+  getSlots,
 };
