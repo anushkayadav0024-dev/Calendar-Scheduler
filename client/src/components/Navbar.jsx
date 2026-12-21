@@ -29,6 +29,9 @@ export default function Navbar() {
           </NavLink>
 
           <nav className="flex items-center gap-1" aria-label="Main navigation">
+            <NavLink to="/planner" className={linkClass}>
+              Planner
+            </NavLink>
             <NavLink to="/dashboard" className={linkClass}>
               Dashboard
             </NavLink>

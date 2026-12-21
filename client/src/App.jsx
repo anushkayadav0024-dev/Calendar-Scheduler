@@ -6,6 +6,7 @@ import AvailabilityPage from "./pages/AvailabilityPage";
 import CategoriesPage from "./pages/CategoriesPage";
 import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
+import PlannerPage from "./pages/Planner";
 import RegisterPage from "./pages/RegisterPage";
 
 function AppLayout() {
@@ -27,6 +28,7 @@ export default function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
+              <Route path="/planner" element={<PlannerPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/categories" element={<CategoriesPage />} />
               <Route path="/availability" element={<AvailabilityPage />} />
