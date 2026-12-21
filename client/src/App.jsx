@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./hooks/useAuth";
+import AvailabilityPage from "./pages/AvailabilityPage";
 import DashboardPage from "./pages/DashboardPage";
 import EventTypesPage from "./pages/EventTypesPage";
 import LoginPage from "./pages/LoginPage";
@@ -28,6 +29,7 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/event-types" element={<EventTypesPage />} />
+              <Route path="/availability" element={<AvailabilityPage />} />
             </Route>
           </Route>
 

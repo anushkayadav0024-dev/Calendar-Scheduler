@@ -35,6 +35,9 @@ export default function Navbar() {
             <NavLink to="/event-types" className={linkClass}>
               Event Types
             </NavLink>
+            <NavLink to="/availability" className={linkClass}>
+              Availability
+            </NavLink>
           </nav>
         </div>
 

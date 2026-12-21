@@ -14,3 +14,8 @@ export async function getMeApi() {
   const { data } = await api.get("/auth/me");
   return data; // { user }
 }
+
+export async function updateMeApi(payload) {
+  const { data } = await api.patch("/auth/me", payload);
+  return data; // { user }
+}
