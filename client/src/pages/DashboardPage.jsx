@@ -7,12 +7,14 @@ import { parseApiError } from "../utils/errors";
 import {
   getCurrentMinutes,
   getTodayStr,
+  isFutureDate,
   timeToMinutes,
 } from "../utils/time";
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const todayStr = getTodayStr();
+  const timezone = user?.timezone;
+  const todayStr = getTodayStr(timezone);
   const todayLabel = DateTime.fromISO(todayStr).toFormat("cccc, LLL d, yyyy");
 
   const [tasks, setTasks] = useState([]);
@@ -38,6 +40,7 @@ export default function DashboardPage() {
   }, [loadTodayTasks]);
 
   async function handleToggleDone(task) {
+    if (isFutureDate(task.date, todayStr)) return;
     const nextStatus = task.status === "DONE" ? "PENDING" : "DONE";
     setTogglingId(task.id);
     setError("");
@@ -61,7 +64,7 @@ export default function DashboardPage() {
     totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
   // Highlight the first upcoming PENDING task (falls back to first PENDING if overdue)
-  const nowMinutes = getCurrentMinutes();
+  const nowMinutes = getCurrentMinutes(timezone);
   const nextUpTask =
     tasks.find(
       (t) => t.status === "PENDING" && timeToMinutes(t.endTime) > nowMinutes
@@ -160,6 +163,7 @@ export default function DashboardPage() {
             {tasks.map((task) => {
               const isDone = task.status === "DONE";
               const isSkipped = task.status === "SKIPPED";
+              const isFuture = isFutureDate(task.date, todayStr);
               const isNextUp = nextUpTask?.id === task.id;
               const color = task.category?.color || "#6366f1";
 
@@ -175,10 +179,21 @@ export default function DashboardPage() {
                   <input
                     type="checkbox"
                     checked={isDone}
-                    disabled={togglingId === task.id}
+                    disabled={togglingId === task.id || isFuture}
+                    title={
+                      isFuture
+                        ? "You can mark this done on the day"
+                        : undefined
+                    }
                     onChange={() => handleToggleDone(task)}
-                    aria-label={`Mark ${task.title} as done`}
-                    className="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    aria-label={
+                      isFuture
+                        ? "You can mark this done on the day"
+                        : `Mark ${task.title} as done`
+                    }
+                    className={`h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 ${
+                      isFuture ? "cursor-not-allowed opacity-50" : ""
+                    }`}
                   />
 
                   <span className="w-28 shrink-0 text-xs font-medium text-slate-500">
