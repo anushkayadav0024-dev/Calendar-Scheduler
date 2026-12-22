@@ -8,6 +8,14 @@ const TASK_WITH_CATEGORY_INCLUDE = {
       color: true,
     },
   },
+  recurrence: {
+    select: {
+      id: true,
+      daysOfWeek: true,
+      startDate: true,
+      endDate: true,
+    },
+  },
 };
 
 function timeToMinutes(timeStr) {

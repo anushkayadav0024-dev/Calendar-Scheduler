@@ -21,6 +21,7 @@ model User {
 
   categories            Category[]
   tasks                 Task[]
+  recurrences           Recurrence[]
   availabilityRules     AvailabilityRule[]
   availabilityOverrides AvailabilityOverride[]
 }
@@ -33,11 +34,35 @@ model Category {
   color     String
   createdAt DateTime @default(now())
 
-  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tasks Task[]
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks       Task[]
+  recurrences Recurrence[]
 
   // Each user can have their own categories, but cannot duplicate a name
   @@unique([userId, name])
+}
+
+model Recurrence {
+  id              String   @id @default(cuid())
+  userId          String
+  title           String
+  notes           String?
+  categoryId      String?
+  startTime       String
+  endTime         String
+  // Comma-separated ISO weekdays: 1 = Monday ... 7 = Sunday (e.g. "1,3,5")
+  daysOfWeek      String
+  startDate       String
+  endDate         String?
+  remindBeforeMin Int      @default(10)
+  createdAt       DateTime @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tasks    Task[]
+
+  @@index([userId])
+  @@index([categoryId])
 }
 
 model Task {
@@ -60,9 +85,11 @@ model Task {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  recurrence Recurrence? @relation(fields: [recurrenceId], references: [id], onDelete: SetNull)
 
+  @@unique([recurrenceId, date])
   @@index([userId, date])
   @@index([categoryId])
 }
