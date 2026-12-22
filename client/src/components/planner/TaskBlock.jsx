@@ -93,6 +93,15 @@ export default function TaskBlock({
             }`}
           >
             {clampedStart ? "↑ " : ""}
+            {task.recurrenceId && (
+              <span
+                className="mr-1 text-[10px] text-indigo-600"
+                title="Recurring task"
+                aria-label="Recurring"
+              >
+                ↻
+              </span>
+            )}
             {task.title}
             {clampedEnd ? " ↓" : ""}
           </span>

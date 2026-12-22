@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  createRecurrenceApi,
+  deleteRecurrenceApi,
+  updateRecurrenceApi,
+} from "../../api/recurrences";
+import {
   checkConflictApi,
   createTaskApi,
   deleteTaskApi,
@@ -7,6 +12,32 @@ import {
 } from "../../api/tasks";
 import { parseApiError } from "../../utils/errors";
 import { timeToMinutes } from "../../utils/time";
+
+const ISO_DAYS = [
+  { value: 1, label: "Mon" },
+  { value: 2, label: "Tue" },
+  { value: 3, label: "Wed" },
+  { value: 4, label: "Thu" },
+  { value: 5, label: "Fri" },
+  { value: 6, label: "Sat" },
+  { value: 7, label: "Sun" },
+];
+
+const REPEAT_OPTIONS = [
+  { value: "none", label: "Does not repeat" },
+  { value: "daily", label: "Every day" },
+  { value: "weekdays", label: "Weekdays (Mon–Fri)" },
+  { value: "custom", label: "Custom days" },
+];
+
+function parseInitialDays(daysStr) {
+  if (!daysStr) return [1, 3, 5];
+  const parsed = String(daysStr)
+    .split(",")
+    .map((v) => Number(v.trim()))
+    .filter((n) => n >= 1 && n <= 7);
+  return parsed.length > 0 ? parsed : [1, 3, 5];
+}
 
 const REMINDER_OPTIONS = [
   { value: 0, label: "No reminder" },
@@ -122,6 +153,7 @@ export default function TaskModal({
   onDeleted,
 }) {
   const isEditing = Boolean(task);
+  const isRecurring = Boolean(task?.recurrenceId);
 
   const [form, setForm] = useState({
     title: task?.title || "",
@@ -134,6 +166,19 @@ export default function TaskModal({
       task?.remindBeforeMin !== undefined ? task.remindBeforeMin : 10,
     status: task?.status || "PENDING",
   });
+
+  // Repeat controls (used when creating, or when editing "This and future tasks")
+  const [repeatMode, setRepeatMode] = useState(
+    isRecurring ? "custom" : "none"
+  );
+  const [customDays, setCustomDays] = useState(() =>
+    parseInitialDays(task?.recurrence?.daysOfWeek)
+  );
+  const [endsMode, setEndsMode] = useState(
+    task?.recurrence?.endDate ? "on" : "never"
+  );
+  const [endDate, setEndDate] = useState(task?.recurrence?.endDate || "");
+  const [editScope, setEditScope] = useState("single"); // "single" | "future" | "deleteSeries"
 
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
@@ -207,24 +252,93 @@ export default function TaskModal({
     setError("");
   }
 
+  function toggleCustomDay(dayNum) {
+    setCustomDays((prev) =>
+      prev.includes(dayNum)
+        ? prev.filter((d) => d !== dayNum)
+        : [...prev, dayNum].sort((a, b) => a - b)
+    );
+  }
+
+  function resolveDaysOfWeek() {
+    if (repeatMode === "daily") return [1, 2, 3, 4, 5, 6, 7];
+    if (repeatMode === "weekdays") return [1, 2, 3, 4, 5];
+    return customDays;
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setFieldErrors({});
     setSubmitting(true);
 
-    const payload = {
-      title: form.title,
-      categoryId: form.categoryId ? form.categoryId : null,
-      date: form.date,
-      startTime: form.startTime,
-      endTime: form.endTime,
-      notes: form.notes.trim() ? form.notes.trim() : null,
-      remindBeforeMin: Number(form.remindBeforeMin),
-      ...(isEditing ? { status: form.status } : {}),
-    };
-
     try {
+      // Editing an existing recurring task with scope "Delete the whole series"
+      if (isEditing && isRecurring && editScope === "deleteSeries") {
+        await deleteRecurrenceApi(task.recurrenceId);
+        await onDeleted(task.id, "Series deleted (past & done tasks kept)");
+        onClose();
+        return;
+      }
+
+      // Editing "This and future tasks" updates the Recurrence series
+      if (isEditing && isRecurring && editScope === "future") {
+        const result = await updateRecurrenceApi(task.recurrenceId, {
+          title: form.title,
+          categoryId: form.categoryId ? form.categoryId : null,
+          startTime: form.startTime,
+          endTime: form.endTime,
+          notes: form.notes.trim() ? form.notes.trim() : null,
+          remindBeforeMin: Number(form.remindBeforeMin),
+          daysOfWeek: resolveDaysOfWeek(),
+          endDate: endsMode === "on" && endDate ? endDate : null,
+        });
+        await onSaved({
+          conflictsCount: result.conflictsCount || 0,
+          message:
+            result.conflictsCount > 0
+              ? `Updated series (${result.conflictsCount} overlapping)`
+              : "Updated this and future tasks",
+        });
+        onClose();
+        return;
+      }
+
+      // Creating a brand new repeating task calls POST /api/recurrences
+      if (!isEditing && repeatMode !== "none") {
+        const result = await createRecurrenceApi({
+          title: form.title,
+          categoryId: form.categoryId ? form.categoryId : null,
+          startTime: form.startTime,
+          endTime: form.endTime,
+          notes: form.notes.trim() ? form.notes.trim() : null,
+          remindBeforeMin: Number(form.remindBeforeMin),
+          daysOfWeek: resolveDaysOfWeek(),
+          startDate: form.date,
+          endDate: endsMode === "on" && endDate ? endDate : null,
+        });
+        await onSaved({
+          conflictsCount: result.conflictsCount || 0,
+          message:
+            result.conflictsCount > 0
+              ? `Created ${result.generatedCount} repeating tasks (${result.conflictsCount} overlapping)`
+              : `Created ${result.generatedCount} repeating tasks`,
+        });
+        onClose();
+        return;
+      }
+
+      const payload = {
+        title: form.title,
+        categoryId: form.categoryId ? form.categoryId : null,
+        date: form.date,
+        startTime: form.startTime,
+        endTime: form.endTime,
+        notes: form.notes.trim() ? form.notes.trim() : null,
+        remindBeforeMin: Number(form.remindBeforeMin),
+        ...(isEditing ? { status: form.status } : {}),
+      };
+
       const result = isEditing
         ? await updateTaskApi(task.id, payload)
         : await createTaskApi(payload);
@@ -244,8 +358,11 @@ export default function TaskModal({
     setDeleting(true);
     setError("");
     try {
-      await deleteTaskApi(task.id);
-      await onDeleted(task.id);
+      const res = await deleteTaskApi(task.id);
+      await onDeleted(
+        task.id,
+        res.skipped ? "Occurrence skipped" : "Task deleted"
+      );
       onClose();
     } catch (err) {
       setError(parseApiError(err, "Could not delete task.").message);
@@ -307,6 +424,46 @@ export default function TaskModal({
         )}
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4" noValidate>
+          {isEditing && isRecurring && (
+            <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3">
+              <p className="text-xs font-semibold text-indigo-900">
+                ↻ Recurring task — choose what to change
+              </p>
+              <div className="mt-2 space-y-1.5 text-xs text-slate-800">
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="radio"
+                    name="editScope"
+                    value="single"
+                    checked={editScope === "single"}
+                    onChange={() => setEditScope("single")}
+                  />
+                  This task only
+                </label>
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="radio"
+                    name="editScope"
+                    value="future"
+                    checked={editScope === "future"}
+                    onChange={() => setEditScope("future")}
+                  />
+                  This and future tasks
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 text-red-700">
+                  <input
+                    type="radio"
+                    name="editScope"
+                    value="deleteSeries"
+                    checked={editScope === "deleteSeries"}
+                    onChange={() => setEditScope("deleteSeries")}
+                  />
+                  Delete the whole series (keeps past &amp; done tasks)
+                </label>
+              </div>
+            </div>
+          )}
+
           <div>
             <label
               htmlFor="task-title"
@@ -450,7 +607,7 @@ export default function TaskModal({
               )}
             </div>
 
-            {isEditing && (
+            {isEditing && editScope === "single" && (
               <div>
                 <label
                   htmlFor="task-status"
@@ -489,6 +646,110 @@ export default function TaskModal({
               </div>
             )}
           </div>
+
+          {((!isEditing) || (isRecurring && editScope === "future")) && (
+            <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div>
+                <label
+                  htmlFor="task-repeat"
+                  className="block text-sm font-medium text-slate-700"
+                >
+                  Repeat
+                </label>
+                <select
+                  id="task-repeat"
+                  value={repeatMode}
+                  onChange={(e) => setRepeatMode(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                >
+                  {(isEditing
+                    ? REPEAT_OPTIONS.filter((opt) => opt.value !== "none")
+                    : REPEAT_OPTIONS
+                  ).map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {repeatMode === "custom" && (
+                <div>
+                  <p className="text-xs font-medium text-slate-600">Days</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {ISO_DAYS.map((day) => {
+                      const active = customDays.includes(day.value);
+                      return (
+                        <button
+                          key={day.value}
+                          type="button"
+                          onClick={() => toggleCustomDay(day.value)}
+                          className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                            active
+                              ? "border-indigo-600 bg-indigo-600 text-white"
+                              : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                          }`}
+                        >
+                          {day.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {fieldErrors.daysOfWeek && (
+                    <p className="mt-1 text-xs text-red-600">
+                      {fieldErrors.daysOfWeek}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {repeatMode !== "none" && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="task-ends"
+                      className="block text-xs font-medium text-slate-600"
+                    >
+                      Ends
+                    </label>
+                    <select
+                      id="task-ends"
+                      value={endsMode}
+                      onChange={(e) => setEndsMode(e.target.value)}
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                    >
+                      <option value="never">Never</option>
+                      <option value="on">On date</option>
+                    </select>
+                  </div>
+
+                  {endsMode === "on" && (
+                    <div>
+                      <label
+                        htmlFor="task-end-date"
+                        className="block text-xs font-medium text-slate-600"
+                      >
+                        End date
+                      </label>
+                      <input
+                        id="task-end-date"
+                        type="date"
+                        min={form.date || undefined}
+                        value={endDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                        className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                      />
+                      {fieldErrors.endDate && (
+                        <p className="mt-1 text-xs text-red-600">
+                          {fieldErrors.endDate}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           <div>
             <label
@@ -559,13 +820,21 @@ export default function TaskModal({
               <button
                 type="submit"
                 disabled={submitting || deleting}
-                className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className={`rounded-md px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60 ${
+                  isEditing && isRecurring && editScope === "deleteSeries"
+                    ? "bg-red-600 hover:bg-red-700"
+                    : "bg-indigo-600 hover:bg-indigo-700"
+                }`}
               >
                 {submitting
                   ? "Saving..."
-                  : isEditing
-                    ? "Save changes"
-                    : "Create task"}
+                  : isEditing && isRecurring && editScope === "deleteSeries"
+                    ? "Delete series"
+                    : isEditing
+                      ? "Save changes"
+                      : repeatMode !== "none"
+                        ? "Create repeating task"
+                        : "Create task"}
               </button>
             </div>
           </div>

@@ -214,6 +214,15 @@ export default function DaySidebar({
                         isDone ? "line-through" : ""
                       }`}
                     >
+                      {task.recurrenceId && (
+                        <span
+                          className="mr-1 text-xs text-indigo-600"
+                          title="Recurring task"
+                          aria-label="Recurring"
+                        >
+                          ↻
+                        </span>
+                      )}
                       {task.title}
                     </span>
                   </div>
