@@ -7,15 +7,16 @@ import {
 } from "../../utils/time";
 
 // Horizontal red "now" indicator drawn only inside today's column, updated every minute
-export default function NowLine() {
-  const [minutes, setMinutes] = useState(() => getCurrentMinutes());
+export default function NowLine({ timezone }) {
+  const [minutes, setMinutes] = useState(() => getCurrentMinutes(timezone));
 
   useEffect(() => {
+    setMinutes(getCurrentMinutes(timezone));
     const interval = setInterval(() => {
-      setMinutes(getCurrentMinutes());
+      setMinutes(getCurrentMinutes(timezone));
     }, 60 * 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [timezone]);
 
   if (minutes < GRID_START_MIN || minutes > GRID_END_MIN) {
     return null;

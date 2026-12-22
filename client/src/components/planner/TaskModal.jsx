@@ -116,6 +116,7 @@ export default function TaskModal({
   task,
   initialValues,
   categories,
+  todayStr,
   onClose,
   onSaved,
   onDeleted,
@@ -184,6 +185,17 @@ export default function TaskModal({
       clearTimeout(timer);
     };
   }, [form.date, form.startTime, form.endTime, form.status, task?.id]);
+
+  const isFutureDate = Boolean(form.date && todayStr && form.date > todayStr);
+  const wasDoneMovedToFuture =
+    isEditing && task?.status === "DONE" && isFutureDate;
+
+  // If the user moves a DONE task to a future date, automatically reset status to PENDING
+  useEffect(() => {
+    if (isFutureDate && form.status === "DONE") {
+      setForm((prev) => ({ ...prev, status: "PENDING" }));
+    }
+  }, [isFutureDate, form.status]);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -453,12 +465,27 @@ export default function TaskModal({
                   onChange={handleChange}
                   className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
                 >
-                  {STATUS_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
+                  {STATUS_OPTIONS.map((opt) => {
+                    const disableDone = opt.value === "DONE" && isFutureDate;
+                    return (
+                      <option
+                        key={opt.value}
+                        value={opt.value}
+                        disabled={disableDone}
+                      >
+                        {opt.label}
+                        {disableDone ? " (available on the day)" : ""}
+                      </option>
+                    );
+                  })}
                 </select>
+                {isFutureDate && (
+                  <p className="mt-1 text-xs text-slate-500">
+                    {wasDoneMovedToFuture
+                      ? "Moved to a future date — status will reset to Pending."
+                      : "You can mark this done on the day."}
+                  </p>
+                )}
               </div>
             )}
           </div>

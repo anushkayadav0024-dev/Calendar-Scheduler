@@ -1,9 +1,12 @@
+import { useEffect, useRef } from "react";
 import {
   GRID_END_HOUR,
   GRID_START_HOUR,
+  GRID_START_MIN,
   HOUR_HEIGHT_PX,
   TOTAL_GRID_HEIGHT_PX,
   formatDayHeader,
+  getCurrentMinutes,
 } from "../../utils/time";
 import DayColumn from "./DayColumn";
 
@@ -15,15 +18,47 @@ const HOURS = Array.from(
 export default function WeekGrid({
   dates,
   todayStr,
+  timezone,
+  scrollKey,
+  earliestTaskMin,
+  readyToScroll,
   onEmptySlotClick,
   renderDayContent,
 }) {
   const isSingleDay = dates.length === 1;
+  const scrollContainerRef = useRef(null);
+  const lastScrollKeyRef = useRef(null);
+
+  // Auto-scroll when the calendar loads or the user switches view/date range:
+  // - If today is visible: scroll ~1 hour above the current time.
+  // - Otherwise: scroll to the earliest task, or 08:00 if the day is empty.
+  useEffect(() => {
+    if (!readyToScroll || !scrollContainerRef.current) return;
+    if (lastScrollKeyRef.current === scrollKey) return;
+    lastScrollKeyRef.current = scrollKey;
+
+    const includesToday = dates.includes(todayStr);
+    let targetMinutes;
+
+    if (includesToday) {
+      targetMinutes = getCurrentMinutes(timezone) - 60;
+    } else if (earliestTaskMin !== null && earliestTaskMin !== undefined) {
+      targetMinutes = earliestTaskMin - 30;
+    } else {
+      targetMinutes = 8 * 60; // 08:00 default
+    }
+
+    const rawTop = ((targetMinutes - GRID_START_MIN) / 60) * HOUR_HEIGHT_PX;
+    scrollContainerRef.current.scrollTop = Math.max(
+      0,
+      Math.min(rawTop, TOTAL_GRID_HEIGHT_PX)
+    );
+  }, [readyToScroll, scrollKey, dates, todayStr, timezone, earliestTaskMin]);
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       {/* Vertical scroll inside the calendar; horizontal scroll below md for Week view */}
-      <div className="max-h-[70vh] overflow-auto">
+      <div ref={scrollContainerRef} className="max-h-[70vh] overflow-auto">
         <div className={isSingleDay ? "min-w-0" : "min-w-[820px]"}>
           {/* Sticky day header row */}
           <div
@@ -100,6 +135,7 @@ export default function WeekGrid({
                 key={date}
                 date={date}
                 isToday={date === todayStr}
+                timezone={timezone}
                 onEmptySlotClick={onEmptySlotClick}
               >
                 {renderDayContent ? renderDayContent(date) : null}

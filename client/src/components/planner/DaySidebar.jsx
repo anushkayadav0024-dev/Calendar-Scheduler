@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { copyDayApi, moveUnfinishedApi } from "../../api/tasks";
 import { parseApiError } from "../../utils/errors";
 import { addDays } from "../../utils/time";
 
 export default function DaySidebar({
   date,
+  isFuture,
   tasks,
   onTaskClick,
   onToggleDone,
@@ -15,10 +16,14 @@ export default function DaySidebar({
   const [copyDate, setCopyDate] = useState(tomorrow);
   const [busyAction, setBusyAction] = useState("");
   const [feedback, setFeedback] = useState(null);
+  // Synchronous ref guard prevents rapid double-clicks from sending duplicate requests
+  const inFlightRef = useRef(false);
 
   const pendingCount = tasks.filter((t) => t.status === "PENDING").length;
 
   async function handleMoveUnfinished() {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setBusyAction("move");
     setFeedback(null);
     try {
@@ -26,27 +31,41 @@ export default function DaySidebar({
         fromDate: date,
         toDate: tomorrow,
       });
-      const movedCount = result.movedTasks.length;
+      const movedCount = result.moved ?? result.movedTasks.length;
+      const skippedCount = result.skipped ?? 0;
       const conflictCount = result.conflicts.length;
 
-      if (movedCount === 0) {
+      if (movedCount === 0 && skippedCount === 0) {
         setFeedback({
           tone: "info",
           message: "No pending tasks to move.",
         });
       } else {
+        const parts = [];
+        if (movedCount > 0) {
+          parts.push(
+            `Moved ${movedCount} unfinished ${
+              movedCount === 1 ? "task" : "tasks"
+            } to ${tomorrow}`
+          );
+        }
+        if (skippedCount > 0) {
+          parts.push(
+            `${movedCount > 0 ? "skipped" : "Skipped"} ${skippedCount} that already ${
+              skippedCount === 1 ? "exists" : "exist"
+            }`
+          );
+        }
+        const conflictSuffix =
+          conflictCount > 0
+            ? ` (${conflictCount} ${
+                conflictCount === 1 ? "conflict" : "conflicts"
+              } on target day)`
+            : "";
+
         setFeedback({
-          tone: conflictCount > 0 ? "warning" : "success",
-          message:
-            conflictCount > 0
-              ? `Moved ${movedCount} unfinished ${
-                  movedCount === 1 ? "task" : "tasks"
-                } to ${tomorrow} (${conflictCount} ${
-                  conflictCount === 1 ? "conflict" : "conflicts"
-                } on target day).`
-              : `Moved ${movedCount} unfinished ${
-                  movedCount === 1 ? "task" : "tasks"
-                } to ${tomorrow}.`,
+          tone: conflictCount > 0 ? "warning" : movedCount > 0 ? "success" : "info",
+          message: `${parts.join(", ")}.${conflictSuffix}`,
           conflicts: result.conflicts,
         });
       }
@@ -57,13 +76,15 @@ export default function DaySidebar({
         message: parseApiError(err, "Failed to move unfinished tasks.").message,
       });
     } finally {
+      inFlightRef.current = false;
       setBusyAction("");
     }
   }
 
   async function handleCopyDay(e) {
     e.preventDefault();
-    if (!copyDate) return;
+    if (!copyDate || inFlightRef.current) return;
+    inFlightRef.current = true;
     setBusyAction("copy");
     setFeedback(null);
     try {
@@ -71,16 +92,42 @@ export default function DaySidebar({
         fromDate: date,
         toDate: copyDate,
       });
-      const copiedCount = result.tasks.length;
-      setFeedback({
-        tone: copiedCount > 0 ? "success" : "info",
-        message:
-          copiedCount > 0
-            ? `Copied ${copiedCount} ${
-                copiedCount === 1 ? "task" : "tasks"
-              } to ${copyDate} as Pending.`
-            : "No tasks on this day to copy.",
-      });
+      const copiedCount = result.copied ?? result.tasks.length;
+      const skippedCount = result.skipped ?? 0;
+      const conflictCount = result.conflicts?.length || 0;
+
+      if (copiedCount === 0 && skippedCount === 0) {
+        setFeedback({
+          tone: "info",
+          message: "No tasks on this day to copy.",
+        });
+      } else {
+        const parts = [];
+        if (copiedCount > 0) {
+          parts.push(
+            `Copied ${copiedCount} ${copiedCount === 1 ? "task" : "tasks"}`
+          );
+        }
+        if (skippedCount > 0) {
+          parts.push(
+            `${copiedCount > 0 ? "skipped" : "Skipped"} ${skippedCount} that already ${
+              skippedCount === 1 ? "exists" : "exist"
+            }`
+          );
+        }
+        const conflictSuffix =
+          conflictCount > 0
+            ? ` (${conflictCount} ${
+                conflictCount === 1 ? "conflict" : "conflicts"
+              } on target day)`
+            : "";
+
+        setFeedback({
+          tone: conflictCount > 0 ? "warning" : copiedCount > 0 ? "success" : "info",
+          message: `${parts.join(", ")}.${conflictSuffix}`,
+          conflicts: result.conflicts || [],
+        });
+      }
       await onActionComplete();
     } catch (err) {
       setFeedback({
@@ -88,6 +135,7 @@ export default function DaySidebar({
         message: parseApiError(err, "Failed to copy day.").message,
       });
     } finally {
+      inFlightRef.current = false;
       setBusyAction("");
     }
   }
@@ -131,10 +179,22 @@ export default function DaySidebar({
                 <input
                   type="checkbox"
                   checked={isDone}
-                  disabled={togglingId === task.id}
-                  onChange={() => onToggleDone(task)}
-                  aria-label={`Mark ${task.title} as done`}
-                  className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  disabled={togglingId === task.id || isFuture}
+                  title={
+                    isFuture ? "You can mark this done on the day" : undefined
+                  }
+                  onChange={() => {
+                    if (isFuture) return;
+                    onToggleDone(task);
+                  }}
+                  aria-label={
+                    isFuture
+                      ? "You can mark this done on the day"
+                      : `Mark ${task.title} as done`
+                  }
+                  className={`mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 ${
+                    isFuture ? "cursor-not-allowed opacity-50" : ""
+                  }`}
                 />
                 <button
                   type="button"

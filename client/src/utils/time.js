@@ -21,13 +21,22 @@ export function minutesToTime(totalMinutes) {
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
-export function getTodayStr() {
-  return DateTime.local().toFormat("yyyy-MM-dd");
+export function getTodayStr(timezone) {
+  if (timezone) {
+    const dt = DateTime.now().setZone(timezone);
+    if (dt.isValid) return dt.toISODate();
+  }
+  return DateTime.local().toISODate();
 }
 
-export function getCurrentMinutes() {
-  const now = DateTime.local();
-  return now.hour * 60 + now.minute;
+export function getCurrentMinutes(timezone) {
+  const now = timezone ? DateTime.now().setZone(timezone) : DateTime.local();
+  const safeNow = now.isValid ? now : DateTime.local();
+  return safeNow.hour * 60 + safeNow.minute;
+}
+
+export function isFutureDate(dateStr, todayStr) {
+  return Boolean(dateStr && todayStr && dateStr > todayStr);
 }
 
 export function getWeekStart(dateStr) {

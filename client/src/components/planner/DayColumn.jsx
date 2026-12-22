@@ -15,6 +15,7 @@ const HOURS = Array.from(
 export default function DayColumn({
   date,
   isToday,
+  timezone,
   onEmptySlotClick,
   children,
 }) {
@@ -45,7 +46,7 @@ export default function DayColumn({
       ))}
 
       {/* Red "now" line shown only in today's column */}
-      {isToday && <NowLine />}
+      {isToday && <NowLine timezone={timezone} />}
 
       {/* Task blocks are absolutely positioned inside this relative container */}
       {children}
