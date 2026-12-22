@@ -6,13 +6,16 @@ import DaySidebar from "../components/planner/DaySidebar";
 import TaskBlock from "../components/planner/TaskBlock";
 import TaskModal from "../components/planner/TaskModal";
 import WeekGrid from "../components/planner/WeekGrid";
+import { useAuth } from "../hooks/useAuth";
 import { parseApiError } from "../utils/errors";
 import {
   addDays,
   formatRangeLabel,
   getTodayStr,
   getWeekDates,
+  isFutureDate,
   layoutDayTasks,
+  timeToMinutes,
 } from "../utils/time";
 
 function getDefaultView() {
@@ -23,13 +26,16 @@ function getDefaultView() {
 }
 
 export default function PlannerPage() {
-  const todayStr = getTodayStr();
+  const { user } = useAuth();
+  const timezone = user?.timezone;
+  const todayStr = getTodayStr(timezone);
   const [view, setView] = useState(getDefaultView);
   const [anchorDate, setAnchorDate] = useState(todayStr);
 
   const [tasks, setTasks] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadedRangeKey, setLoadedRangeKey] = useState("");
   const [error, setError] = useState("");
   const [togglingId, setTogglingId] = useState(null);
 
@@ -58,6 +64,7 @@ export default function PlannerPage() {
 
   const rangeFrom = visibleDates[0];
   const rangeTo = visibleDates[visibleDates.length - 1];
+  const rangeKey = `${rangeFrom}:${rangeTo}`;
 
   const fetchTasks = useCallback(async () => {
     setLoading(true);
@@ -65,6 +72,7 @@ export default function PlannerPage() {
     try {
       const items = await listTasksApi({ from: rangeFrom, to: rangeTo });
       setTasks(items);
+      setLoadedRangeKey(`${rangeFrom}:${rangeTo}`);
     } catch (err) {
       setError(parseApiError(err, "Failed to load tasks.").message);
     } finally {
@@ -96,6 +104,11 @@ export default function PlannerPage() {
     return grouped;
   }, [tasks, visibleDates]);
 
+  const earliestTaskMin = useMemo(() => {
+    if (tasks.length === 0) return null;
+    return Math.min(...tasks.map((t) => timeToMinutes(t.startTime)));
+  }, [tasks]);
+
   function handlePrev() {
     setAnchorDate((prev) => addDays(prev, view === "week" ? -7 : -1));
   }
@@ -105,7 +118,7 @@ export default function PlannerPage() {
   }
 
   function handleToday() {
-    setAnchorDate(getTodayStr());
+    setAnchorDate(getTodayStr(timezone));
   }
 
   function openNewTaskModal(defaults = {}) {
@@ -145,8 +158,10 @@ export default function PlannerPage() {
   }
 
   async function handleToggleDone(task) {
+    if (isFutureDate(task.date, todayStr)) return;
     const nextStatus = task.status === "DONE" ? "PENDING" : "DONE";
     setTogglingId(task.id);
+    setError("");
     try {
       await updateTaskApi(task.id, { status: nextStatus });
       await fetchTasks();
@@ -161,18 +176,24 @@ export default function PlannerPage() {
     <WeekGrid
       dates={visibleDates}
       todayStr={todayStr}
+      timezone={timezone}
+      scrollKey={`${view}:${rangeKey}`}
+      earliestTaskMin={earliestTaskMin}
+      readyToScroll={loadedRangeKey === rangeKey}
       onEmptySlotClick={openNewTaskModal}
-      renderDayContent={(date) =>
-        layoutDayTasks(tasksByDate.get(date) || []).map((layout) => (
+      renderDayContent={(date) => {
+        const isFuture = isFutureDate(date, todayStr);
+        return layoutDayTasks(tasksByDate.get(date) || []).map((layout) => (
           <TaskBlock
             key={layout.task.id}
             layout={layout}
+            isFuture={isFuture}
             onClick={openEditTaskModal}
             onToggleDone={handleToggleDone}
             toggling={togglingId === layout.task.id}
           />
-        ))
-      }
+        ));
+      }}
     />
   );
 
@@ -214,6 +235,7 @@ export default function PlannerPage() {
           <DaySidebar
             key={anchorDate}
             date={anchorDate}
+            isFuture={isFutureDate(anchorDate, todayStr)}
             tasks={tasksByDate.get(anchorDate) || []}
             onTaskClick={openEditTaskModal}
             onToggleDone={handleToggleDone}
@@ -230,6 +252,7 @@ export default function PlannerPage() {
           task={editingTask}
           initialValues={modalInitialValues}
           categories={categories}
+          todayStr={todayStr}
           onClose={() => setModalOpen(false)}
           onSaved={handleTaskSaved}
           onDeleted={handleTaskDeleted}
