@@ -4,6 +4,8 @@ const helmet = require("helmet");
 const authRoutes = require("./routes/auth.routes");
 const categoryRoutes = require("./routes/category.routes");
 const taskRoutes = require("./routes/task.routes");
+const recurrenceRoutes = require("./routes/recurrence.routes");
+const plannerRoutes = require("./routes/planner.routes");
 const availabilityRoutes = require("./routes/availability.routes");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
@@ -37,6 +39,12 @@ app.use("/api/categories", categoryRoutes);
 
 // Task CRUD, move, copy-day, and conflict checking (protected inside task.routes.js)
 app.use("/api/tasks", taskRoutes);
+
+// Recurring task series CRUD & generation (protected inside recurrence.routes.js)
+app.use("/api/recurrences", recurrenceRoutes);
+
+// 7-day rolling overview, repeat-day, and resolve-unfinished (protected inside planner.routes.js)
+app.use("/api/planner", plannerRoutes);
 
 // Host availability rules & date overrides (protected inside availability.routes.js)
 app.use("/api/availability", availabilityRoutes);
