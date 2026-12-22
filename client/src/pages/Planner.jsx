@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { listCategoriesApi } from "../api/categories";
+import { getPlannerOverviewApi } from "../api/planner";
 import { listTasksApi, updateTaskApi } from "../api/tasks";
 import CalendarHeader from "../components/planner/CalendarHeader";
 import DaySidebar from "../components/planner/DaySidebar";
+import SevenDayStrip from "../components/planner/SevenDayStrip";
 import TaskBlock from "../components/planner/TaskBlock";
 import TaskModal from "../components/planner/TaskModal";
+import UnfinishedCard from "../components/planner/UnfinishedCard";
 import WeekGrid from "../components/planner/WeekGrid";
 import { useAuth } from "../hooks/useAuth";
 import { parseApiError } from "../utils/errors";
@@ -27,13 +31,23 @@ function getDefaultView() {
 
 export default function PlannerPage() {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const timezone = user?.timezone;
   const todayStr = getTodayStr(timezone);
-  const [view, setView] = useState(getDefaultView);
-  const [anchorDate, setAnchorDate] = useState(todayStr);
+  const queryDate = searchParams.get("date");
+  const queryView = searchParams.get("view");
+  const [view, setView] = useState(() =>
+    queryView === "day" || queryView === "week" ? queryView : getDefaultView()
+  );
+  const [anchorDate, setAnchorDate] = useState(() =>
+    queryDate && /^\d{4}-\d{2}-\d{2}$/.test(queryDate) ? queryDate : todayStr
+  );
 
   const [tasks, setTasks] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [overview, setOverview] = useState(null);
+  const [overviewLoading, setOverviewLoading] = useState(true);
+  const [overviewError, setOverviewError] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadedRangeKey, setLoadedRangeKey] = useState("");
   const [error, setError] = useState("");
@@ -80,9 +94,49 @@ export default function PlannerPage() {
     }
   }, [rangeFrom, rangeTo]);
 
+  const fetchOverview = useCallback(async () => {
+    setOverviewLoading(true);
+    setOverviewError("");
+    try {
+      const data = await getPlannerOverviewApi(todayStr);
+      setOverview(data);
+    } catch (err) {
+      setOverviewError(
+        parseApiError(err, "Failed to load 7-day plan.").message
+      );
+    } finally {
+      setOverviewLoading(false);
+    }
+  }, [todayStr]);
+
+  const refreshAll = useCallback(async () => {
+    await Promise.all([fetchTasks(), fetchOverview()]);
+  }, [fetchTasks, fetchOverview]);
+
   useEffect(() => {
     fetchTasks();
   }, [fetchTasks]);
+
+  useEffect(() => {
+    fetchOverview();
+  }, [fetchOverview]);
+
+  useEffect(() => {
+    if (searchParams.get("new") === "1") {
+      const targetDate =
+        queryDate && /^\d{4}-\d{2}-\d{2}$/.test(queryDate)
+          ? queryDate
+          : anchorDate;
+      setEditingTask(null);
+      setModalInitialValues({
+        date: targetDate,
+        startTime: "09:00",
+        endTime: "10:00",
+      });
+      setModalOpen(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams, queryDate, anchorDate]);
 
   useEffect(() => {
     listCategoriesApi()
@@ -138,8 +192,15 @@ export default function PlannerPage() {
   }
 
   async function handleTaskSaved(result) {
-    await fetchTasks();
-    const conflictCount = result.conflicts?.length || 0;
+    await refreshAll();
+    if (result?.message) {
+      showToast(
+        result.message,
+        (result.conflictsCount || 0) > 0 ? "warning" : "success"
+      );
+      return;
+    }
+    const conflictCount = result?.conflicts?.length || 0;
     if (conflictCount > 0) {
       showToast(
         `Saved, overlaps with ${conflictCount} ${
@@ -152,9 +213,9 @@ export default function PlannerPage() {
     }
   }
 
-  async function handleTaskDeleted() {
-    await fetchTasks();
-    showToast("Task deleted", "success");
+  async function handleTaskDeleted(_id, customMessage) {
+    await refreshAll();
+    showToast(customMessage || "Task deleted", "success");
   }
 
   async function handleToggleDone(task) {
@@ -164,7 +225,7 @@ export default function PlannerPage() {
     setError("");
     try {
       await updateTaskApi(task.id, { status: nextStatus });
-      await fetchTasks();
+      await refreshAll();
     } catch (err) {
       setError(parseApiError(err, "Failed to update task status.").message);
     } finally {
@@ -199,6 +260,30 @@ export default function PlannerPage() {
 
   return (
     <main className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
+      <SevenDayStrip
+        overview={overview}
+        loading={overviewLoading}
+        error={overviewError}
+        selectedDate={view === "day" ? anchorDate : null}
+        todayStr={todayStr}
+        onSelectDay={(date) => {
+          setAnchorDate(date);
+          setView("day");
+        }}
+        onPlanDay={(date) => {
+          setAnchorDate(date);
+          setView("day");
+          openNewTaskModal({ date });
+        }}
+        onRetry={fetchOverview}
+        onAfterRepeat={refreshAll}
+      />
+
+      <UnfinishedCard
+        groups={overview?.unfinishedFromPast || []}
+        onResolved={refreshAll}
+      />
+
       <CalendarHeader
         label={formatRangeLabel(visibleDates, view)}
         view={view}
@@ -240,7 +325,7 @@ export default function PlannerPage() {
             onTaskClick={openEditTaskModal}
             onToggleDone={handleToggleDone}
             togglingId={togglingId}
-            onActionComplete={fetchTasks}
+            onActionComplete={refreshAll}
           />
         </div>
       ) : (

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { DateTime } from "luxon";
+import { getPlannerOverviewApi } from "../api/planner";
 import { listTasksApi, updateTaskApi } from "../api/tasks";
+import SevenDayStrip from "../components/planner/SevenDayStrip";
+import UnfinishedCard from "../components/planner/UnfinishedCard";
 import { useAuth } from "../hooks/useAuth";
 import { parseApiError } from "../utils/errors";
 import {
@@ -13,31 +16,49 @@ import {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const timezone = user?.timezone;
   const todayStr = getTodayStr(timezone);
   const todayLabel = DateTime.fromISO(todayStr).toFormat("cccc, LLL d, yyyy");
 
   const [tasks, setTasks] = useState([]);
+  const [overview, setOverview] = useState(null);
+  const [overviewLoading, setOverviewLoading] = useState(true);
+  const [overviewError, setOverviewError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [togglingId, setTogglingId] = useState(null);
 
-  const loadTodayTasks = useCallback(async () => {
+  const loadDashboard = useCallback(async () => {
     setLoading(true);
+    setOverviewLoading(true);
     setError("");
-    try {
-      const items = await listTasksApi({ from: todayStr, to: todayStr });
-      setTasks(items);
-    } catch (err) {
-      setError(parseApiError(err, "Could not load today's tasks.").message);
-    } finally {
-      setLoading(false);
+    setOverviewError("");
+    const [tasksRes, overviewRes] = await Promise.allSettled([
+      listTasksApi({ from: todayStr, to: todayStr }),
+      getPlannerOverviewApi(todayStr),
+    ]);
+    if (tasksRes.status === "fulfilled") {
+      setTasks(tasksRes.value);
+    } else {
+      setError(
+        parseApiError(tasksRes.reason, "Could not load today's tasks.").message
+      );
     }
+    if (overviewRes.status === "fulfilled") {
+      setOverview(overviewRes.value);
+    } else {
+      setOverviewError(
+        parseApiError(overviewRes.reason, "Could not load 7-day plan.").message
+      );
+    }
+    setLoading(false);
+    setOverviewLoading(false);
   }, [todayStr]);
 
   useEffect(() => {
-    loadTodayTasks();
-  }, [loadTodayTasks]);
+    loadDashboard();
+  }, [loadDashboard]);
 
   async function handleToggleDone(task) {
     if (isFutureDate(task.date, todayStr)) return;
@@ -45,12 +66,8 @@ export default function DashboardPage() {
     setTogglingId(task.id);
     setError("");
     try {
-      const { task: updated } = await updateTaskApi(task.id, {
-        status: nextStatus,
-      });
-      setTasks((prev) =>
-        prev.map((item) => (item.id === updated.id ? updated : item))
-      );
+      await updateTaskApi(task.id, { status: nextStatus });
+      await loadDashboard();
     } catch (err) {
       setError(parseApiError(err, "Could not update task status.").message);
     } finally {
@@ -116,6 +133,23 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      <SevenDayStrip
+        overview={overview}
+        loading={overviewLoading}
+        error={overviewError}
+        selectedDate={todayStr}
+        todayStr={todayStr}
+        onSelectDay={(date) => navigate(`/planner?date=${date}&view=day`)}
+        onPlanDay={(date) => navigate(`/planner?date=${date}&view=day&new=1`)}
+        onRetry={loadDashboard}
+        onAfterRepeat={loadDashboard}
+      />
+
+      <UnfinishedCard
+        groups={overview?.unfinishedFromPast || []}
+        onResolved={loadDashboard}
+      />
+
       {error && (
         <div
           role="alert"
@@ -124,7 +158,7 @@ export default function DashboardPage() {
           <span>{error}</span>
           <button
             type="button"
-            onClick={loadTodayTasks}
+            onClick={loadDashboard}
             className="shrink-0 font-medium underline"
           >
             Retry
@@ -211,6 +245,15 @@ export default function DashboardPage() {
                         isDone ? "line-through" : ""
                       }`}
                     >
+                      {task.recurrenceId && (
+                        <span
+                          className="mr-1 text-xs text-indigo-600"
+                          title="Recurring task"
+                          aria-label="Recurring"
+                        >
+                          ↻
+                        </span>
+                      )}
                       {task.title}
                     </span>
                     {task.category && (
