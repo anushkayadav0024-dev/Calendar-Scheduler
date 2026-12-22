@@ -1,11 +1,34 @@
+const { DateTime } = require("luxon");
 const prisma = require("../utils/prisma");
 const AppError = require("../utils/appError");
-const { timeToMinutes } = require("./conflict.service");
 const {
   TASK_WITH_CATEGORY_INCLUDE,
+  timeToMinutes,
   findConflicts,
   timesOverlap,
 } = require("./conflict.service");
+
+const FUTURE_DONE_MESSAGE =
+  "You can only complete tasks scheduled for today or earlier.";
+
+function getTodayInUserTimezone(timezone) {
+  return DateTime.now()
+    .setZone(timezone || "UTC")
+    .toISODate();
+}
+
+async function resolveUserTimezone(userId, providedTimezone) {
+  if (providedTimezone) return providedTimezone;
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { timezone: true },
+  });
+  return user?.timezone || "UTC";
+}
+
+function taskDuplicateKey(task) {
+  return [task.title.trim(), task.startTime, task.endTime].join("||");
+}
 
 async function findOwnedTask(userId, taskId) {
   const task = await prisma.task.findFirst({
@@ -50,8 +73,15 @@ async function listTasks(userId, { from, to }) {
   });
 }
 
-async function createTask(userId, data) {
+async function createTask(userId, data, options = {}) {
   await assertOwnedCategory(userId, data.categoryId);
+
+  const timezone = await resolveUserTimezone(userId, options.userTimezone);
+  const today = getTodayInUserTimezone(timezone);
+
+  if (data.status === "DONE" && data.date > today) {
+    throw new AppError(400, FUTURE_DONE_MESSAGE);
+  }
 
   const task = await prisma.task.create({
     data: {
@@ -84,13 +114,14 @@ async function createTask(userId, data) {
   return { task, conflicts };
 }
 
-async function updateTask(userId, taskId, data) {
+async function updateTask(userId, taskId, data, options = {}) {
   const existing = await findOwnedTask(userId, taskId);
 
   if (data.categoryId !== undefined && data.categoryId !== null) {
     await assertOwnedCategory(userId, data.categoryId);
   }
 
+  const nextDate = data.date ?? existing.date;
   const nextStart = data.startTime ?? existing.startTime;
   const nextEnd = data.endTime ?? existing.endTime;
 
@@ -99,6 +130,21 @@ async function updateTask(userId, taskId, data) {
       { field: "endTime", message: "endTime must be after startTime" },
     ]);
   }
+
+  const timezone = await resolveUserTimezone(userId, options.userTimezone);
+  const today = getTodayInUserTimezone(timezone);
+
+  // Reject explicitly setting DONE on a future date
+  if (data.status === "DONE" && nextDate > today) {
+    throw new AppError(400, FUTURE_DONE_MESSAGE);
+  }
+
+  // If a DONE task is moved to a future date without explicitly setting status,
+  // automatically reset it to PENDING.
+  const shouldResetToPending =
+    existing.status === "DONE" &&
+    nextDate > today &&
+    data.status === undefined;
 
   const timeOrDateChanged =
     (data.date !== undefined && data.date !== existing.date) ||
@@ -109,6 +155,7 @@ async function updateTask(userId, taskId, data) {
     where: { id: existing.id },
     data: {
       ...data,
+      ...(shouldResetToPending ? { status: "PENDING" } : {}),
       // Reset reminder flag if the task is rescheduled to a new date/time
       ...(timeOrDateChanged ? { reminderSentAt: null } : {}),
     },
@@ -134,7 +181,12 @@ async function deleteTask(userId, taskId) {
   await prisma.task.delete({ where: { id: existing.id } });
 }
 
-async function moveTask(userId, taskId, { date, startTime, endTime }) {
+async function moveTask(
+  userId,
+  taskId,
+  { date, startTime, endTime },
+  options = {}
+) {
   const existing = await findOwnedTask(userId, taskId);
 
   const nextStart = startTime ?? existing.startTime;
@@ -146,12 +198,20 @@ async function moveTask(userId, taskId, { date, startTime, endTime }) {
     ]);
   }
 
+  const timezone = await resolveUserTimezone(userId, options.userTimezone);
+  const today = getTodayInUserTimezone(timezone);
+
+  // Moving a DONE task to a future date resets its status to PENDING
+  const nextStatus =
+    existing.status === "DONE" && date > today ? "PENDING" : existing.status;
+
   const task = await prisma.task.update({
     where: { id: existing.id },
     data: {
       date,
       startTime: nextStart,
       endTime: nextEnd,
+      status: nextStatus,
       reminderSentAt: null,
     },
     include: TASK_WITH_CATEGORY_INCLUDE,
@@ -171,6 +231,25 @@ async function moveTask(userId, taskId, { date, startTime, endTime }) {
   return { task, conflicts };
 }
 
+function collectConflicts(sourceTasks, targetTasks) {
+  const conflictMap = new Map();
+  for (const src of sourceTasks) {
+    for (const target of targetTasks) {
+      if (
+        timesOverlap(
+          src.startTime,
+          src.endTime,
+          target.startTime,
+          target.endTime
+        )
+      ) {
+        conflictMap.set(target.id, target);
+      }
+    }
+  }
+  return Array.from(conflictMap.values());
+}
+
 async function moveUnfinishedTasks(userId, { fromDate, toDate }) {
   const result = await prisma.$transaction(async (tx) => {
     const pendingTasks = await tx.task.findMany({
@@ -183,23 +262,40 @@ async function moveUnfinishedTasks(userId, { fromDate, toDate }) {
     });
 
     if (pendingTasks.length === 0) {
-      return { movedTasks: [], existingTargetTasks: [] };
+      return { movedTasks: [], skipped: 0, existingNonSkipped: [] };
     }
 
+    // Load ALL tasks on toDate so exact duplicates (any status) are skipped
     const existingTargetTasks = await tx.task.findMany({
       where: {
         userId,
         date: toDate,
-        status: { not: "SKIPPED" },
       },
       include: TASK_WITH_CATEGORY_INCLUDE,
       orderBy: { startTime: "asc" },
     });
 
-    const movedIds = pendingTasks.map((t) => t.id);
+    const seenKeys = new Set(existingTargetTasks.map(taskDuplicateKey));
+    const idsToMove = [];
+    let skipped = 0;
 
+    for (const pending of pendingTasks) {
+      const key = taskDuplicateKey(pending);
+      if (seenKeys.has(key)) {
+        skipped += 1;
+        continue;
+      }
+      seenKeys.add(key);
+      idsToMove.push(pending.id);
+    }
+
+    if (idsToMove.length === 0) {
+      return { movedTasks: [], skipped, existingNonSkipped: [] };
+    }
+
+    // Update date in place — always MOVES, never creates a duplicate copy
     await tx.task.updateMany({
-      where: { id: { in: movedIds } },
+      where: { id: { in: idsToMove } },
       data: {
         date: toDate,
         reminderSentAt: null,
@@ -207,39 +303,33 @@ async function moveUnfinishedTasks(userId, { fromDate, toDate }) {
     });
 
     const movedTasks = await tx.task.findMany({
-      where: { id: { in: movedIds } },
+      where: { id: { in: idsToMove } },
       include: TASK_WITH_CATEGORY_INCLUDE,
       orderBy: { startTime: "asc" },
     });
 
-    return { movedTasks, existingTargetTasks };
+    const existingNonSkipped = existingTargetTasks.filter(
+      (t) => t.status !== "SKIPPED"
+    );
+
+    return { movedTasks, skipped, existingNonSkipped };
   });
 
-  // Collect any existing tasks on toDate that overlap with the moved tasks
-  const conflictMap = new Map();
-  for (const moved of result.movedTasks) {
-    for (const target of result.existingTargetTasks) {
-      if (
-        timesOverlap(
-          moved.startTime,
-          moved.endTime,
-          target.startTime,
-          target.endTime
-        )
-      ) {
-        conflictMap.set(target.id, target);
-      }
-    }
-  }
+  const conflicts = collectConflicts(
+    result.movedTasks,
+    result.existingNonSkipped
+  );
 
   return {
     movedTasks: result.movedTasks,
-    conflicts: Array.from(conflictMap.values()),
+    moved: result.movedTasks.length,
+    skipped: result.skipped,
+    conflicts,
   };
 }
 
 async function copyDayTasks(userId, { fromDate, toDate }) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const sourceTasks = await tx.task.findMany({
       where: {
         userId,
@@ -249,11 +339,31 @@ async function copyDayTasks(userId, { fromDate, toDate }) {
     });
 
     if (sourceTasks.length === 0) {
-      return [];
+      return { createdTasks: [], skipped: 0, existingNonSkipped: [] };
     }
 
+    // Load ALL existing tasks on toDate so exact duplicates are never created
+    const existingTargetTasks = await tx.task.findMany({
+      where: {
+        userId,
+        date: toDate,
+      },
+      include: TASK_WITH_CATEGORY_INCLUDE,
+      orderBy: { startTime: "asc" },
+    });
+
+    const seenKeys = new Set(existingTargetTasks.map(taskDuplicateKey));
     const createdTasks = [];
+    let skipped = 0;
+
     for (const source of sourceTasks) {
+      const key = taskDuplicateKey(source);
+      if (seenKeys.has(key)) {
+        skipped += 1;
+        continue;
+      }
+      seenKeys.add(key);
+
       const created = await tx.task.create({
         data: {
           userId,
@@ -273,11 +383,29 @@ async function copyDayTasks(userId, { fromDate, toDate }) {
       createdTasks.push(created);
     }
 
-    return createdTasks;
+    const existingNonSkipped = existingTargetTasks.filter(
+      (t) => t.status !== "SKIPPED"
+    );
+
+    return { createdTasks, skipped, existingNonSkipped };
   });
+
+  const conflicts = collectConflicts(
+    result.createdTasks,
+    result.existingNonSkipped
+  );
+
+  return {
+    tasks: result.createdTasks,
+    copied: result.createdTasks.length,
+    skipped: result.skipped,
+    conflicts,
+  };
 }
 
 module.exports = {
+  FUTURE_DONE_MESSAGE,
+  getTodayInUserTimezone,
   listTasks,
   createTask,
   updateTask,

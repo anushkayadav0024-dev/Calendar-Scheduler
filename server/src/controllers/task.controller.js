@@ -28,7 +28,9 @@ async function checkConflict(req, res, next) {
 
 async function create(req, res, next) {
   try {
-    const result = await taskService.createTask(req.user.id, req.body);
+    const result = await taskService.createTask(req.user.id, req.body, {
+      userTimezone: req.user.timezone,
+    });
     return res.status(201).json(result);
   } catch (err) {
     return next(err);
@@ -40,7 +42,8 @@ async function update(req, res, next) {
     const result = await taskService.updateTask(
       req.user.id,
       req.params.id,
-      req.body
+      req.body,
+      { userTimezone: req.user.timezone }
     );
     return res.status(200).json(result);
   } catch (err) {
@@ -62,7 +65,8 @@ async function move(req, res, next) {
     const result = await taskService.moveTask(
       req.user.id,
       req.params.id,
-      req.body
+      req.body,
+      { userTimezone: req.user.timezone }
     );
     return res.status(200).json(result);
   } catch (err) {
@@ -81,8 +85,8 @@ async function moveUnfinished(req, res, next) {
 
 async function copyDay(req, res, next) {
   try {
-    const tasks = await taskService.copyDayTasks(req.user.id, req.body);
-    return res.status(201).json({ tasks });
+    const result = await taskService.copyDayTasks(req.user.id, req.body);
+    return res.status(201).json(result);
   } catch (err) {
     return next(err);
   }
