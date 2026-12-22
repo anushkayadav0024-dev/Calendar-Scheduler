@@ -7,6 +7,7 @@ const {
   findConflicts,
   timesOverlap,
 } = require("./conflict.service");
+const { ensureHorizon } = require("./recurrence.service");
 
 const FUTURE_DONE_MESSAGE =
   "You can only complete tasks scheduled for today or earlier.";
@@ -59,7 +60,12 @@ async function assertOwnedCategory(userId, categoryId) {
   }
 }
 
-async function listTasks(userId, { from, to }) {
+async function listTasks(userId, { from, to }, options = {}) {
+  await ensureHorizon(userId, {
+    userTimezone: options.userTimezone,
+    untilDate: to,
+  });
+
   return prisma.task.findMany({
     where: {
       userId,
@@ -178,7 +184,19 @@ async function updateTask(userId, taskId, data, options = {}) {
 
 async function deleteTask(userId, taskId) {
   const existing = await findOwnedTask(userId, taskId);
+
+  // Deleting ONE recurring occurrence marks it SKIPPED so ensureHorizon won't recreate it
+  if (existing.recurrenceId) {
+    const task = await prisma.task.update({
+      where: { id: existing.id },
+      data: { status: "SKIPPED" },
+      include: TASK_WITH_CATEGORY_INCLUDE,
+    });
+    return { skipped: true, task };
+  }
+
   await prisma.task.delete({ where: { id: existing.id } });
+  return { skipped: false };
 }
 
 async function moveTask(

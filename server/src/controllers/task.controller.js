@@ -3,7 +3,9 @@ const conflictService = require("../services/conflict.service");
 
 async function list(req, res, next) {
   try {
-    const tasks = await taskService.listTasks(req.user.id, req.validatedQuery);
+    const tasks = await taskService.listTasks(req.user.id, req.validatedQuery, {
+      userTimezone: req.user.timezone,
+    });
     return res.status(200).json({ tasks });
   } catch (err) {
     return next(err);
@@ -53,8 +55,12 @@ async function update(req, res, next) {
 
 async function remove(req, res, next) {
   try {
-    await taskService.deleteTask(req.user.id, req.params.id);
-    return res.status(200).json({ message: "Task deleted" });
+    const result = await taskService.deleteTask(req.user.id, req.params.id);
+    return res.status(200).json({
+      message: result.skipped ? "Occurrence skipped" : "Task deleted",
+      skipped: result.skipped,
+      ...(result.task ? { task: result.task } : {}),
+    });
   } catch (err) {
     return next(err);
   }
