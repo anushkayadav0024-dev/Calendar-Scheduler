@@ -1,9 +1,9 @@
-# Phase D Progress — Availability Integration & Weekly Summary
+# Phase E Progress — Remove Study Hours, Settings Page & Reminders
 
-- [x] 1. Availability pure service functions (`getFreeWindows`, `isOutsideAvailability`, `findFreeSlots`, day converter)
-- [x] 2. Availability windows API, suggest-slots API, and `outsideAvailability` on task create/update/move
-- [x] 3. Weekly summary service (`computeWeekSummary`) and `GET /api/summary/week`
-- [x] 4. Backend Jest tests (availability, slots, weekly summary, day-number converter)
-- [x] 5. Calendar UI: study-hours shading, warning banner/toast, clock marker, Suggest a time, Study hours rename
-- [x] 6. Weekly summary page (`/summary`, Navbar link, Dashboard "This week" card)
-- [x] 7. Final check: run `npm --prefix server test` and `npm --prefix client run build`, verify checklist
+- [x] 1. Remove Study hours feature (client UI, server routes/services, Prisma drop models, simplify `findFreeSlots` to 06:00–24:00)
+- [x] 2. Settings page (`/settings`, Navbar link, `User.defaultRemindBeforeMin` + `User.emailReminders` migration & `PATCH /api/auth/me`)
+- [x] 3. Reminder logic (`reminder.service.js` pure `getDueReminders`, `GET /api/reminders/due`, `POST /api/reminders/test-email`)
+- [x] 4. Email reminders (`mail.service.js` with Nodemailer + DRY RUN, `reminderScheduler.js` 60s `setInterval`, reset `reminderSentAt`)
+- [x] 5. Browser reminders (`ReminderProvider` global polling, Notification, Web Audio beep, corner alert card, snooze/localStorage)
+- [x] 6. Jest tests (fixed dates for `getDueReminders` and scheduler with mocked mail service)
+- [ ] 7. Final check: run `npm --prefix server test` and `npm --prefix client run build`, verify checklist
