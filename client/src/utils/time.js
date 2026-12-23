@@ -39,6 +39,31 @@ export function isFutureDate(dateStr, todayStr) {
   return Boolean(dateStr && todayStr && dateStr > todayStr);
 }
 
+// Formats raw minutes as readable hours (e.g. 150 -> "2h 30m", 60 -> "1h", 45 -> "45m", 0 -> "0h")
+export function formatDuration(totalMinutes) {
+  const mins = Math.max(0, Math.round(Number(totalMinutes) || 0));
+  if (mins === 0) return "0h";
+  const hours = Math.floor(mins / 60);
+  const remainder = mins % 60;
+  if (hours === 0) return `${remainder}m`;
+  if (remainder === 0) return `${hours}h`;
+  return `${hours}h ${remainder}m`;
+}
+
+// Client-side check matching server isOutsideAvailability(task, windows)
+export function isOutsideWindows(task, windows) {
+  if (!task || !Array.isArray(windows)) return false;
+  if (windows.length === 0) return true;
+  const taskStart = timeToMinutes(task.startTime);
+  const taskEnd = timeToMinutes(task.endTime);
+  if (taskEnd <= taskStart) return false;
+  return !windows.some(
+    (w) =>
+      timeToMinutes(w.startTime) <= taskStart &&
+      taskEnd <= timeToMinutes(w.endTime)
+  );
+}
+
 export function getWeekStart(dateStr) {
   // Luxon startOf("week") always starts on Monday (ISO week)
   return DateTime.fromISO(dateStr).startOf("week").toFormat("yyyy-MM-dd");

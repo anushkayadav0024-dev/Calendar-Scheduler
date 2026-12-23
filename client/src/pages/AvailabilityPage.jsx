@@ -91,10 +91,9 @@ export default function AvailabilityPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Availability</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">Study hours</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Choose your timezone, set recurring weekly hours, and add date
-          overrides.
+          The planner uses these hours for shading, warnings, and suggestions.
         </p>
       </div>
 
