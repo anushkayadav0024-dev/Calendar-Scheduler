@@ -5,6 +5,7 @@ const availabilityController = require("../controllers/availability.controller")
 const {
   putAvailabilitySchema,
   createOverrideSchema,
+  windowsQuerySchema,
 } = require("../utils/availabilitySchemas");
 
 const router = express.Router();
@@ -14,6 +15,11 @@ router.use(requireAuth);
 
 router.get("/", availabilityController.getRules);
 router.put("/", validate(putAvailabilitySchema), availabilityController.replaceRules);
+router.get(
+  "/windows",
+  validate(windowsQuerySchema, "query"),
+  availabilityController.getWindows
+);
 
 router.get("/overrides", availabilityController.listOverrides);
 router.post(

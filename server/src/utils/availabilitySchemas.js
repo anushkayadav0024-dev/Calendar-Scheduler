@@ -160,13 +160,56 @@ const createOverrideSchema = z
     }
   });
 
+function diffDaysUtc(fromDate, toDate) {
+  const [fy, fm, fd] = fromDate.split("-").map(Number);
+  const [ty, tm, td] = toDate.split("-").map(Number);
+  return Math.round(
+    (Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / (24 * 60 * 60 * 1000)
+  );
+}
+
+const windowsQuerySchema = z
+  .object({
+    from: z
+      .string({ message: 'from query parameter is required ("YYYY-MM-DD")' })
+      .trim()
+      .refine((v) => isValidCalendarDate(v), {
+        message: 'from must be a valid calendar date in "YYYY-MM-DD" format',
+      }),
+    to: z
+      .string({ message: 'to query parameter is required ("YYYY-MM-DD")' })
+      .trim()
+      .refine((v) => isValidCalendarDate(v), {
+        message: 'to must be a valid calendar date in "YYYY-MM-DD" format',
+      }),
+  })
+  .superRefine((data, ctx) => {
+    if (!isValidCalendarDate(data.from) || !isValidCalendarDate(data.to)) return;
+    const days = diffDaysUtc(data.from, data.to) + 1;
+    if (days < 1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["to"],
+        message: '"to" date must be on or after "from" date',
+      });
+    } else if (days > 14) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["to"],
+        message: "Date range cannot exceed 14 days",
+      });
+    }
+  });
+
 module.exports = {
   TIME_REGEX,
   DATE_REGEX,
   DAY_NAMES,
   timeToMinutes,
+  isValidCalendarDate,
   getTodayDateString,
   timeStringSchema,
   putAvailabilitySchema,
   createOverrideSchema,
+  windowsQuerySchema,
 };

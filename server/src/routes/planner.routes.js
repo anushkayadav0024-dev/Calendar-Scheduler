@@ -6,6 +6,7 @@ const {
   overviewQuerySchema,
   repeatDaySchema,
   resolveUnfinishedSchema,
+  suggestSlotsQuerySchema,
 } = require("../utils/plannerSchemas");
 
 const router = express.Router();
@@ -16,6 +17,11 @@ router.get(
   "/overview",
   validate(overviewQuerySchema, "query"),
   plannerController.overview
+);
+router.get(
+  "/suggest-slots",
+  validate(suggestSlotsQuerySchema, "query"),
+  plannerController.suggestSlots
 );
 router.post(
   "/repeat-day",
