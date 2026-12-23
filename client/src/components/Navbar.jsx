@@ -35,11 +35,14 @@ export default function Navbar() {
             <NavLink to="/dashboard" className={linkClass}>
               Dashboard
             </NavLink>
+            <NavLink to="/summary" className={linkClass}>
+              Summary
+            </NavLink>
             <NavLink to="/categories" className={linkClass}>
               Categories
             </NavLink>
             <NavLink to="/availability" className={linkClass}>
-              Availability
+              Study hours
             </NavLink>
           </nav>
         </div>
