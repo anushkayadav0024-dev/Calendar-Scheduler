@@ -6,6 +6,7 @@ const categoryRoutes = require("./routes/category.routes");
 const taskRoutes = require("./routes/task.routes");
 const recurrenceRoutes = require("./routes/recurrence.routes");
 const plannerRoutes = require("./routes/planner.routes");
+const summaryRoutes = require("./routes/summary.routes");
 const availabilityRoutes = require("./routes/availability.routes");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
@@ -45,6 +46,9 @@ app.use("/api/recurrences", recurrenceRoutes);
 
 // 7-day rolling overview, repeat-day, and resolve-unfinished (protected inside planner.routes.js)
 app.use("/api/planner", plannerRoutes);
+
+// Weekly summary analytics (protected inside summary.routes.js)
+app.use("/api/summary", summaryRoutes);
 
 // Host availability rules & date overrides (protected inside availability.routes.js)
 app.use("/api/availability", availabilityRoutes);
