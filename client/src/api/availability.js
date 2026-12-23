@@ -24,3 +24,10 @@ export async function deleteOverrideApi(id) {
   const { data } = await api.delete(`/availability/overrides/${id}`);
   return data;
 }
+
+export async function getAvailabilityWindowsApi({ from, to }) {
+  const { data } = await api.get("/availability/windows", {
+    params: { from, to },
+  });
+  return data.days; // [{ date, windows: [{ startTime, endTime }] }]
+}

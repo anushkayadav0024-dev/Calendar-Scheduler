@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { getAvailabilityWindowsApi } from "../api/availability";
 import { listCategoriesApi } from "../api/categories";
 import { getPlannerOverviewApi } from "../api/planner";
 import { listTasksApi, updateTaskApi } from "../api/tasks";
@@ -18,6 +19,7 @@ import {
   getTodayStr,
   getWeekDates,
   isFutureDate,
+  isOutsideWindows,
   layoutDayTasks,
   timeToMinutes,
 } from "../utils/time";
@@ -44,6 +46,7 @@ export default function PlannerPage() {
   );
 
   const [tasks, setTasks] = useState([]);
+  const [windowsByDate, setWindowsByDate] = useState(() => new Map());
   const [categories, setCategories] = useState([]);
   const [overview, setOverview] = useState(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
@@ -84,8 +87,18 @@ export default function PlannerPage() {
     setLoading(true);
     setError("");
     try {
-      const items = await listTasksApi({ from: rangeFrom, to: rangeTo });
+      const [items, windowDays] = await Promise.all([
+        listTasksApi({ from: rangeFrom, to: rangeTo }),
+        getAvailabilityWindowsApi({ from: rangeFrom, to: rangeTo }).catch(
+          () => []
+        ),
+      ]);
       setTasks(items);
+      const map = new Map();
+      for (const entry of windowDays) {
+        map.set(entry.date, entry.windows);
+      }
+      setWindowsByDate(map);
       setLoadedRangeKey(`${rangeFrom}:${rangeTo}`);
     } catch (err) {
       setError(parseApiError(err, "Failed to load tasks.").message);
@@ -201,13 +214,21 @@ export default function PlannerPage() {
       return;
     }
     const conflictCount = result?.conflicts?.length || 0;
+    const isOutside = Boolean(result?.outsideAvailability);
+    const warnings = [];
     if (conflictCount > 0) {
-      showToast(
-        `Saved, overlaps with ${conflictCount} ${
+      warnings.push(
+        `overlaps with ${conflictCount} ${
           conflictCount === 1 ? "task" : "tasks"
-        }`,
-        "warning"
+        }`
       );
+    }
+    if (isOutside) {
+      warnings.push("outside your study hours");
+    }
+
+    if (warnings.length > 0) {
+      showToast(`Saved, ${warnings.join(" & ")}`, "warning");
     } else {
       showToast("Task saved", "success");
     }
@@ -238,22 +259,31 @@ export default function PlannerPage() {
       dates={visibleDates}
       todayStr={todayStr}
       timezone={timezone}
+      windowsByDate={windowsByDate}
       scrollKey={`${view}:${rangeKey}`}
       earliestTaskMin={earliestTaskMin}
       readyToScroll={loadedRangeKey === rangeKey}
       onEmptySlotClick={openNewTaskModal}
       renderDayContent={(date) => {
         const isFuture = isFutureDate(date, todayStr);
-        return layoutDayTasks(tasksByDate.get(date) || []).map((layout) => (
-          <TaskBlock
-            key={layout.task.id}
-            layout={layout}
-            isFuture={isFuture}
-            onClick={openEditTaskModal}
-            onToggleDone={handleToggleDone}
-            toggling={togglingId === layout.task.id}
-          />
-        ));
+        const dayWindows = windowsByDate.get(date);
+        return layoutDayTasks(tasksByDate.get(date) || []).map((layout) => {
+          const outside =
+            layout.task.status !== "SKIPPED" &&
+            Array.isArray(dayWindows) &&
+            isOutsideWindows(layout.task, dayWindows);
+          return (
+            <TaskBlock
+              key={layout.task.id}
+              layout={layout}
+              isFuture={isFuture}
+              outsideAvailability={outside}
+              onClick={openEditTaskModal}
+              onToggleDone={handleToggleDone}
+              toggling={togglingId === layout.task.id}
+            />
+          );
+        });
       }}
     />
   );
@@ -338,6 +368,7 @@ export default function PlannerPage() {
           initialValues={modalInitialValues}
           categories={categories}
           todayStr={todayStr}
+          windowsByDate={windowsByDate}
           onClose={() => setModalOpen(false)}
           onSaved={handleTaskSaved}
           onDeleted={handleTaskDeleted}

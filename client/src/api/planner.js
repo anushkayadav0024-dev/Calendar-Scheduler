@@ -18,3 +18,10 @@ export async function resolveUnfinishedApi({ taskIds, action }) {
   });
   return data; // { updated, skipped, conflicts }
 }
+
+export async function suggestSlotsApi({ durationMin, fromDate, days = 7 }) {
+  const params = { durationMin, days };
+  if (fromDate) params.fromDate = fromDate;
+  const { data } = await api.get("/planner/suggest-slots", { params });
+  return data.slots; // [{ date, startTime, endTime }]
+}

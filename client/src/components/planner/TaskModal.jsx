@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { getAvailabilityWindowsApi } from "../../api/availability";
+import { suggestSlotsApi } from "../../api/planner";
 import {
   createRecurrenceApi,
   deleteRecurrenceApi,
@@ -11,7 +13,11 @@ import {
   updateTaskApi,
 } from "../../api/tasks";
 import { parseApiError } from "../../utils/errors";
-import { timeToMinutes } from "../../utils/time";
+import {
+  isOutsideWindows,
+  minutesToTime,
+  timeToMinutes,
+} from "../../utils/time";
 
 const ISO_DAYS = [
   { value: 1, label: "Mon" },
@@ -148,6 +154,7 @@ export default function TaskModal({
   initialValues,
   categories,
   todayStr,
+  windowsByDate,
   onClose,
   onSaved,
   onDeleted,
@@ -189,6 +196,101 @@ export default function TaskModal({
 
   const [conflicts, setConflicts] = useState([]);
   const [checkingConflicts, setCheckingConflicts] = useState(false);
+
+  const [fetchedWindows, setFetchedWindows] = useState(null);
+  const [suggestedSlots, setSuggestedSlots] = useState([]);
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestError, setSuggestError] = useState("");
+  const [suggestChecked, setSuggestChecked] = useState(false);
+
+  // Use windows already fetched for the calendar grid, or fetch for a date outside the visible range
+  useEffect(() => {
+    if (!form.date || !/^\d{4}-\d{2}-\d{2}$/.test(form.date)) {
+      setFetchedWindows(null);
+      return undefined;
+    }
+    if (windowsByDate && windowsByDate.has(form.date)) {
+      setFetchedWindows(null);
+      return undefined;
+    }
+    let cancelled = false;
+    getAvailabilityWindowsApi({ from: form.date, to: form.date })
+      .then((days) => {
+        if (!cancelled) {
+          setFetchedWindows(days?.[0]?.windows ?? []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setFetchedWindows(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [form.date, windowsByDate]);
+
+  const activeDayWindows =
+    windowsByDate && windowsByDate.has(form.date)
+      ? windowsByDate.get(form.date)
+      : fetchedWindows;
+
+  const isOutsideStudyHours =
+    form.status !== "SKIPPED" &&
+    /^\d{2}:\d{2}$/.test(form.startTime) &&
+    /^\d{2}:\d{2}$/.test(form.endTime) &&
+    timeToMinutes(form.endTime) > timeToMinutes(form.startTime) &&
+    Array.isArray(activeDayWindows) &&
+    isOutsideWindows(
+      { startTime: form.startTime, endTime: form.endTime },
+      activeDayWindows
+    );
+
+  async function handleSuggestTime() {
+    const rawDuration =
+      timeToMinutes(form.endTime) - timeToMinutes(form.startTime);
+    const durationMin =
+      rawDuration >= 5 && rawDuration <= 480 ? rawDuration : 60;
+
+    setSuggesting(true);
+    setSuggestError("");
+    setSuggestChecked(false);
+    try {
+      const slots = await suggestSlotsApi({
+        durationMin,
+        fromDate: form.date || todayStr,
+        days: 7,
+      });
+      setSuggestedSlots((slots || []).slice(0, 5));
+      setSuggestChecked(true);
+    } catch (err) {
+      setSuggestError(parseApiError(err, "Could not suggest a time.").message);
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
+  function applySuggestedSlot(slot) {
+    const rawDuration =
+      timeToMinutes(form.endTime) - timeToMinutes(form.startTime);
+    const durationMin =
+      rawDuration >= 5 && rawDuration <= 480 ? rawDuration : 60;
+    const slotStartMin = timeToMinutes(slot.startTime);
+    const slotEndMin = timeToMinutes(slot.endTime);
+    const chosenEndMin = Math.min(slotStartMin + durationMin, slotEndMin, 23 * 60 + 59);
+
+    setForm((prev) => ({
+      ...prev,
+      date: slot.date,
+      startTime: slot.startTime,
+      endTime: minutesToTime(chosenEndMin),
+    }));
+    setFieldErrors((prev) => ({
+      ...prev,
+      date: undefined,
+      startTime: undefined,
+      endTime: undefined,
+    }));
+    setError("");
+  }
 
   // Debounced live conflict check (400ms) whenever date or times change
   useEffect(() => {
@@ -403,6 +505,17 @@ export default function TaskModal({
           </div>
         )}
 
+        {isOutsideStudyHours && (
+          <div
+            role="status"
+            className="mt-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900"
+          >
+            <p className="font-medium">
+              ⏱ Outside your study hours (you can still save)
+            </p>
+          </div>
+        )}
+
         {conflicts.length > 0 && (
           <div
             role="status"
@@ -575,9 +688,50 @@ export default function TaskModal({
             </div>
           </div>
 
-          {checkingConflicts && (
-            <p className="text-xs text-slate-400">Checking for conflicts...</p>
-          )}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {checkingConflicts ? (
+                <p className="text-xs text-slate-400">
+                  Checking for conflicts...
+                </p>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                onClick={handleSuggestTime}
+                disabled={suggesting}
+                className="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {suggesting ? "Finding slots..." : "Suggest a time"}
+              </button>
+            </div>
+
+            {suggestError && (
+              <p className="text-xs text-red-600">{suggestError}</p>
+            )}
+
+            {suggestChecked && suggestedSlots.length === 0 && (
+              <p className="text-xs text-slate-500">
+                No free slots found in the next 7 days for this duration.
+              </p>
+            )}
+
+            {suggestedSlots.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {suggestedSlots.map((slot) => (
+                  <button
+                    key={`${slot.date}-${slot.startTime}-${slot.endTime}`}
+                    type="button"
+                    onClick={() => applySuggestedSlot(slot)}
+                    className="rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50"
+                  >
+                    {slot.date} · {slot.startTime}–{slot.endTime}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>

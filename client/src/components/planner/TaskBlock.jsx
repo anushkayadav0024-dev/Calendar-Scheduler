@@ -5,6 +5,7 @@ const FALLBACK_COLOR = "#6366f1";
 export default function TaskBlock({
   layout,
   isFuture,
+  outsideAvailability,
   onClick,
   onToggleDone,
   toggling,
@@ -46,7 +47,7 @@ export default function TaskBlock({
       }}
       title={`${task.title} (${task.startTime}–${task.endTime})${
         hasConflict ? " — Overlaps with another task" : ""
-      }`}
+      }${outsideAvailability ? " — Outside your study hours" : ""}`}
       className={`group absolute z-10 cursor-pointer overflow-hidden rounded-md border border-l-4 border-slate-200/80 px-2 py-1 text-left shadow-xs transition hover:z-20 hover:shadow-md ${
         isDone ? "opacity-60" : isSkipped ? "border-dashed opacity-50" : ""
       }`}
@@ -107,15 +108,26 @@ export default function TaskBlock({
           </span>
         </div>
 
-        {hasConflict && (
-          <span
-            className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white"
-            title="Overlaps with another task"
-            aria-label="Time conflict"
-          >
-            !
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-0.5">
+          {outsideAvailability && (
+            <span
+              className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-500 text-[10px] font-bold text-white"
+              title="Outside your study hours"
+              aria-label="Outside study hours"
+            >
+              ⏱
+            </span>
+          )}
+          {hasConflict && (
+            <span
+              className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white"
+              title="Overlaps with another task"
+              aria-label="Time conflict"
+            >
+              !
+            </span>
+          )}
+        </div>
       </div>
 
       {!isCompact && (
