@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { DateTime } from "luxon";
 import { getPlannerOverviewApi } from "../api/planner";
+import { getWeekSummaryApi } from "../api/summary";
 import { listTasksApi, updateTaskApi } from "../api/tasks";
 import SevenDayStrip from "../components/planner/SevenDayStrip";
 import UnfinishedCard from "../components/planner/UnfinishedCard";
 import { useAuth } from "../hooks/useAuth";
 import { parseApiError } from "../utils/errors";
 import {
+  formatDuration,
   getCurrentMinutes,
   getTodayStr,
   isFutureDate,
@@ -23,6 +25,7 @@ export default function DashboardPage() {
 
   const [tasks, setTasks] = useState([]);
   const [overview, setOverview] = useState(null);
+  const [weekSummary, setWeekSummary] = useState(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
   const [overviewError, setOverviewError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -34,9 +37,10 @@ export default function DashboardPage() {
     setOverviewLoading(true);
     setError("");
     setOverviewError("");
-    const [tasksRes, overviewRes] = await Promise.allSettled([
+    const [tasksRes, overviewRes, summaryRes] = await Promise.allSettled([
       listTasksApi({ from: todayStr, to: todayStr }),
       getPlannerOverviewApi(todayStr),
+      getWeekSummaryApi(todayStr),
     ]);
     if (tasksRes.status === "fulfilled") {
       setTasks(tasksRes.value);
@@ -51,6 +55,9 @@ export default function DashboardPage() {
       setOverviewError(
         parseApiError(overviewRes.reason, "Could not load 7-day plan.").message
       );
+    }
+    if (summaryRes.status === "fulfilled") {
+      setWeekSummary(summaryRes.value);
     }
     setLoading(false);
     setOverviewLoading(false);
@@ -132,6 +139,31 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {weekSummary && (
+        <Link
+          to="/summary"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-6 py-4 shadow-sm transition hover:border-indigo-300"
+        >
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              This week
+            </p>
+            <p className="mt-0.5 text-sm font-medium text-slate-900">
+              {formatDuration(weekSummary.totals.doneMinutes)} done of{" "}
+              {formatDuration(weekSummary.totals.plannedMinutes)} planned
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
+              {weekSummary.totals.completionPct}%
+            </span>
+            <span className="text-xs font-medium text-indigo-600">
+              View summary →
+            </span>
+          </div>
+        </Link>
+      )}
 
       <SevenDayStrip
         overview={overview}

@@ -8,6 +8,7 @@ import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
 import PlannerPage from "./pages/Planner";
 import RegisterPage from "./pages/RegisterPage";
+import SummaryPage from "./pages/SummaryPage";
 
 function AppLayout() {
   return (
@@ -30,6 +31,7 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route path="/planner" element={<PlannerPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/summary" element={<SummaryPage />} />
               <Route path="/categories" element={<CategoriesPage />} />
               <Route path="/availability" element={<AvailabilityPage />} />
             </Route>
