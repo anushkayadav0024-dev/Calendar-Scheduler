@@ -47,6 +47,13 @@ const updateMeSchema = z
       .max(100, "Name must be at most 100 characters")
       .optional(),
     timezone: timezoneSchema.optional(),
+    defaultRemindBeforeMin: z
+      .number()
+      .int("defaultRemindBeforeMin must be a whole number")
+      .min(0, "defaultRemindBeforeMin must be between 0 and 120")
+      .max(120, "defaultRemindBeforeMin must be between 0 and 120")
+      .optional(),
+    emailReminders: z.boolean().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "Provide at least one field to update",

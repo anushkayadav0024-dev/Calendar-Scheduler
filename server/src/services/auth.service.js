@@ -13,6 +13,8 @@ const PUBLIC_USER_SELECT = {
   email: true,
   username: true,
   timezone: true,
+  defaultRemindBeforeMin: true,
+  emailReminders: true,
   createdAt: true,
 };
 

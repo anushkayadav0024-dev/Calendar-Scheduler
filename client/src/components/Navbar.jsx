@@ -41,8 +41,8 @@ export default function Navbar() {
             <NavLink to="/categories" className={linkClass}>
               Categories
             </NavLink>
-            <NavLink to="/availability" className={linkClass}>
-              Study hours
+            <NavLink to="/settings" className={linkClass}>
+              Settings
             </NavLink>
           </nav>
         </div>
