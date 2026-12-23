@@ -51,10 +51,23 @@ async function deleteOverride(req, res, next) {
   }
 }
 
+async function getWindows(req, res, next) {
+  try {
+    const days = await availabilityService.getWindowsForRange(
+      req.user.id,
+      req.validatedQuery
+    );
+    return res.status(200).json({ days });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   getRules,
   replaceRules,
   listOverrides,
   createOverride,
   deleteOverride,
+  getWindows,
 };

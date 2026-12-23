@@ -42,8 +42,25 @@ const resolveUnfinishedSchema = z.object({
   }),
 });
 
+const suggestSlotsQuerySchema = z.object({
+  durationMin: z.coerce
+    .number()
+    .int("durationMin must be a whole number")
+    .min(5, "durationMin must be at least 5 minutes")
+    .max(480, "durationMin must be at most 480 minutes"),
+  fromDate: dateSchema.optional(),
+  days: z.coerce
+    .number()
+    .int("days must be a whole number")
+    .min(1, "days must be at least 1")
+    .max(7, "days must be at most 7")
+    .optional()
+    .default(7),
+});
+
 module.exports = {
   overviewQuerySchema,
   repeatDaySchema,
   resolveUnfinishedSchema,
+  suggestSlotsQuerySchema,
 };

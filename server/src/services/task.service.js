@@ -8,6 +8,7 @@ const {
   timesOverlap,
 } = require("./conflict.service");
 const { ensureHorizon } = require("./recurrence.service");
+const { isTaskOutsideUserAvailability } = require("./availability.service");
 
 const FUTURE_DONE_MESSAGE =
   "You can only complete tasks scheduled for today or earlier.";
@@ -105,19 +106,23 @@ async function createTask(userId, data, options = {}) {
     include: TASK_WITH_CATEGORY_INCLUDE,
   });
 
-  // Never block on conflicts — warn the UI with the overlapping tasks
-  const conflicts =
+  // Never block on conflicts or study-hours warnings — just inform the UI
+  const [conflicts, outsideAvailability] = await Promise.all([
     task.status === "SKIPPED"
-      ? []
-      : await findConflicts({
+      ? Promise.resolve([])
+      : findConflicts({
           userId,
           date: task.date,
           startTime: task.startTime,
           endTime: task.endTime,
           excludeTaskId: task.id,
-        });
+        }),
+    task.status === "SKIPPED"
+      ? Promise.resolve(false)
+      : isTaskOutsideUserAvailability(userId, task),
+  ]);
 
-  return { task, conflicts };
+  return { task, conflicts, outsideAvailability };
 }
 
 async function updateTask(userId, taskId, data, options = {}) {
@@ -168,18 +173,22 @@ async function updateTask(userId, taskId, data, options = {}) {
     include: TASK_WITH_CATEGORY_INCLUDE,
   });
 
-  const conflicts =
+  const [conflicts, outsideAvailability] = await Promise.all([
     timeOrDateChanged && task.status !== "SKIPPED"
-      ? await findConflicts({
+      ? findConflicts({
           userId,
           date: task.date,
           startTime: task.startTime,
           endTime: task.endTime,
           excludeTaskId: task.id,
         })
-      : [];
+      : Promise.resolve([]),
+    task.status === "SKIPPED"
+      ? Promise.resolve(false)
+      : isTaskOutsideUserAvailability(userId, task),
+  ]);
 
-  return { task, conflicts };
+  return { task, conflicts, outsideAvailability };
 }
 
 async function deleteTask(userId, taskId) {
@@ -235,18 +244,22 @@ async function moveTask(
     include: TASK_WITH_CATEGORY_INCLUDE,
   });
 
-  const conflicts =
+  const [conflicts, outsideAvailability] = await Promise.all([
     task.status === "SKIPPED"
-      ? []
-      : await findConflicts({
+      ? Promise.resolve([])
+      : findConflicts({
           userId,
           date: task.date,
           startTime: task.startTime,
           endTime: task.endTime,
           excludeTaskId: task.id,
-        });
+        }),
+    task.status === "SKIPPED"
+      ? Promise.resolve(false)
+      : isTaskOutsideUserAvailability(userId, task),
+  ]);
 
-  return { task, conflicts };
+  return { task, conflicts, outsideAvailability };
 }
 
 function collectConflicts(sourceTasks, targetTasks) {
