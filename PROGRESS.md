@@ -6,4 +6,4 @@
 - [x] 4. Email reminders (`mail.service.js` with Nodemailer + DRY RUN, `reminderScheduler.js` 60s `setInterval`, reset `reminderSentAt`)
 - [x] 5. Browser reminders (`ReminderProvider` global polling, Notification, Web Audio beep, corner alert card, snooze/localStorage)
 - [x] 6. Jest tests (fixed dates for `getDueReminders` and scheduler with mocked mail service)
-- [ ] 7. Final check: run `npm --prefix server test` and `npm --prefix client run build`, verify checklist
+- [x] 7. Final check: run `npm --prefix server test` and `npm --prefix client run build`, verify checklist
