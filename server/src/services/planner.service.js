@@ -1,14 +1,123 @@
+const { DateTime } = require("luxon");
 const prisma = require("../utils/prisma");
 const {
   TASK_WITH_CATEGORY_INCLUDE,
   timeToMinutes,
   timesOverlap,
 } = require("./conflict.service");
+const { minutesToTime } = require("../utils/dateTime");
 const {
   getTodayInUserTimezone,
   addDaysToDateStr,
   ensureHorizon,
 } = require("./recurrence.service");
+
+const DEFAULT_DAY_START_MIN = 6 * 60; // 06:00
+const DEFAULT_DAY_END_MIN = 24 * 60; // 24:00
+const MAX_SUGGESTED_SLOTS = 10;
+
+/**
+ * Pure: finds up to 10 free contiguous slots of at least `durationMin` minutes
+ * within 06:00–24:00 for each of the next `days` days (max 7), subtracting
+ * non-SKIPPED tasks and never suggesting past times for today.
+ */
+function findFreeSlots({
+  tasks = [],
+  durationMin,
+  fromDate,
+  days = 7,
+  today = null,
+  currentTime = null,
+}) {
+  const clampedDays = Math.max(1, Math.min(Number(days) || 7, 7));
+  const minDuration = Number(durationMin) || 30;
+  const nowMinutes = currentTime ? timeToMinutes(currentTime) : null;
+
+  const tasksByDate = new Map();
+  for (const task of tasks) {
+    if (task.status === "SKIPPED") continue;
+    if (!tasksByDate.has(task.date)) tasksByDate.set(task.date, []);
+    tasksByDate.get(task.date).push({
+      start: timeToMinutes(task.startTime),
+      end: timeToMinutes(task.endTime),
+    });
+  }
+
+  const slots = [];
+  for (let i = 0; i < clampedDays && slots.length < MAX_SUGGESTED_SLOTS; i += 1) {
+    const date = addDaysToDateStr(fromDate, i);
+    if (today && date < today) continue;
+
+    let winStart = DEFAULT_DAY_START_MIN;
+    const winEnd = DEFAULT_DAY_END_MIN;
+    if (today && date === today && nowMinutes !== null) {
+      winStart = Math.max(winStart, nowMinutes);
+    }
+    if (winEnd - winStart < minDuration) continue;
+
+    const busyBlocks = (tasksByDate.get(date) || []).sort(
+      (a, b) => a.start - b.start
+    );
+
+    let cursor = winStart;
+    for (const busy of busyBlocks) {
+      if (busy.end <= cursor) continue;
+      if (busy.start >= winEnd) break;
+
+      if (busy.start > cursor && busy.start - cursor >= minDuration) {
+        slots.push({
+          date,
+          startTime: minutesToTime(cursor),
+          endTime: minutesToTime(busy.start),
+        });
+        if (slots.length >= MAX_SUGGESTED_SLOTS) return slots;
+      }
+      cursor = Math.max(cursor, busy.end);
+      if (cursor >= winEnd) break;
+    }
+
+    if (winEnd - cursor >= minDuration) {
+      slots.push({
+        date,
+        startTime: minutesToTime(cursor),
+        endTime: minutesToTime(winEnd),
+      });
+    }
+  }
+
+  return slots;
+}
+
+async function getSuggestedSlots(
+  userId,
+  { durationMin, fromDate, days },
+  options = {}
+) {
+  const nowDt = DateTime.now().setZone(options.userTimezone || "UTC");
+  const today = options.today || nowDt.toISODate();
+  const currentTime = options.currentTime || nowDt.toFormat("HH:mm");
+  const startDate = fromDate || today;
+  const clampedDays = Math.max(1, Math.min(Number(days) || 7, 7));
+  const endDate = addDaysToDateStr(startDate, clampedDays - 1);
+
+  const tasks = await prisma.task.findMany({
+    where: {
+      userId,
+      date: { gte: startDate, lte: endDate },
+      status: { not: "SKIPPED" },
+    },
+    select: { date: true, startTime: true, endTime: true, status: true },
+  });
+
+  return findFreeSlots({
+    tasks,
+    durationMin,
+    fromDate: startDate,
+    days: clampedDays,
+    today,
+    currentTime,
+  });
+}
 
 function taskDuplicateKey(task) {
   return [task.title.trim(), task.startTime, task.endTime].join("||");
@@ -309,6 +418,8 @@ async function resolveUnfinished(userId, { taskIds, action }, options = {}) {
 }
 
 module.exports = {
+  findFreeSlots,
+  getSuggestedSlots,
   getOverview,
   repeatDay,
   resolveUnfinished,

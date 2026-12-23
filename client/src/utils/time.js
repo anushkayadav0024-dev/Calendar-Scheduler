@@ -50,20 +50,6 @@ export function formatDuration(totalMinutes) {
   return `${hours}h ${remainder}m`;
 }
 
-// Client-side check matching server isOutsideAvailability(task, windows)
-export function isOutsideWindows(task, windows) {
-  if (!task || !Array.isArray(windows)) return false;
-  if (windows.length === 0) return true;
-  const taskStart = timeToMinutes(task.startTime);
-  const taskEnd = timeToMinutes(task.endTime);
-  if (taskEnd <= taskStart) return false;
-  return !windows.some(
-    (w) =>
-      timeToMinutes(w.startTime) <= taskStart &&
-      taskEnd <= timeToMinutes(w.endTime)
-  );
-}
-
 export function getWeekStart(dateStr) {
   // Luxon startOf("week") always starts on Monday (ISO week)
   return DateTime.fromISO(dateStr).startOf("week").toFormat("yyyy-MM-dd");

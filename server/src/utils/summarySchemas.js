@@ -1,5 +1,5 @@
 const { z } = require("zod");
-const { isValidCalendarDate } = require("./availabilitySchemas");
+const { isValidCalendarDate } = require("./dateTime");
 
 const summaryWeekQuerySchema = z.object({
   date: z

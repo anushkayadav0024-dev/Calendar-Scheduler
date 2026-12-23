@@ -19,7 +19,6 @@ export default function WeekGrid({
   dates,
   todayStr,
   timezone,
-  windowsByDate,
   scrollKey,
   earliestTaskMin,
   readyToScroll,
@@ -137,7 +136,6 @@ export default function WeekGrid({
                 date={date}
                 isToday={date === todayStr}
                 timezone={timezone}
-                windows={windowsByDate?.get(date)}
                 onEmptySlotClick={onEmptySlotClick}
               >
                 {renderDayContent ? renderDayContent(date) : null}

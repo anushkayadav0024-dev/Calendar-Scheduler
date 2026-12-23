@@ -8,7 +8,6 @@ const {
   timesOverlap,
 } = require("./conflict.service");
 const { ensureHorizon } = require("./recurrence.service");
-const { isTaskOutsideUserAvailability } = require("./availability.service");
 
 const FUTURE_DONE_MESSAGE =
   "You can only complete tasks scheduled for today or earlier.";
@@ -83,12 +82,21 @@ async function listTasks(userId, { from, to }, options = {}) {
 async function createTask(userId, data, options = {}) {
   await assertOwnedCategory(userId, data.categoryId);
 
-  const timezone = await resolveUserTimezone(userId, options.userTimezone);
+  const userDefaults = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { timezone: true, defaultRemindBeforeMin: true },
+  });
+  const timezone = options.userTimezone || userDefaults?.timezone || "UTC";
   const today = getTodayInUserTimezone(timezone);
 
   if (data.status === "DONE" && data.date > today) {
     throw new AppError(400, FUTURE_DONE_MESSAGE);
   }
+
+  const remindBeforeMin =
+    data.remindBeforeMin !== undefined
+      ? data.remindBeforeMin
+      : userDefaults?.defaultRemindBeforeMin ?? 10;
 
   const task = await prisma.task.create({
     data: {
@@ -101,28 +109,24 @@ async function createTask(userId, data, options = {}) {
       endTime: data.endTime,
       status: data.status,
       recurrenceId: data.recurrenceId ?? null,
-      remindBeforeMin: data.remindBeforeMin,
+      remindBeforeMin,
     },
     include: TASK_WITH_CATEGORY_INCLUDE,
   });
 
-  // Never block on conflicts or study-hours warnings — just inform the UI
-  const [conflicts, outsideAvailability] = await Promise.all([
+  // Never block on conflicts — warn the UI with the overlapping tasks
+  const conflicts =
     task.status === "SKIPPED"
-      ? Promise.resolve([])
-      : findConflicts({
+      ? []
+      : await findConflicts({
           userId,
           date: task.date,
           startTime: task.startTime,
           endTime: task.endTime,
           excludeTaskId: task.id,
-        }),
-    task.status === "SKIPPED"
-      ? Promise.resolve(false)
-      : isTaskOutsideUserAvailability(userId, task),
-  ]);
+        });
 
-  return { task, conflicts, outsideAvailability };
+  return { task, conflicts };
 }
 
 async function updateTask(userId, taskId, data, options = {}) {
@@ -162,33 +166,34 @@ async function updateTask(userId, taskId, data, options = {}) {
     (data.startTime !== undefined && data.startTime !== existing.startTime) ||
     (data.endTime !== undefined && data.endTime !== existing.endTime);
 
+  const reminderConfigChanged =
+    timeOrDateChanged ||
+    (data.remindBeforeMin !== undefined &&
+      data.remindBeforeMin !== existing.remindBeforeMin);
+
   const task = await prisma.task.update({
     where: { id: existing.id },
     data: {
       ...data,
       ...(shouldResetToPending ? { status: "PENDING" } : {}),
-      // Reset reminder flag if the task is rescheduled to a new date/time
-      ...(timeOrDateChanged ? { reminderSentAt: null } : {}),
+      // Reset reminder flag when date, start/end time, or remindBeforeMin changes
+      ...(reminderConfigChanged ? { reminderSentAt: null } : {}),
     },
     include: TASK_WITH_CATEGORY_INCLUDE,
   });
 
-  const [conflicts, outsideAvailability] = await Promise.all([
+  const conflicts =
     timeOrDateChanged && task.status !== "SKIPPED"
-      ? findConflicts({
+      ? await findConflicts({
           userId,
           date: task.date,
           startTime: task.startTime,
           endTime: task.endTime,
           excludeTaskId: task.id,
         })
-      : Promise.resolve([]),
-    task.status === "SKIPPED"
-      ? Promise.resolve(false)
-      : isTaskOutsideUserAvailability(userId, task),
-  ]);
+      : [];
 
-  return { task, conflicts, outsideAvailability };
+  return { task, conflicts };
 }
 
 async function deleteTask(userId, taskId) {
@@ -244,22 +249,18 @@ async function moveTask(
     include: TASK_WITH_CATEGORY_INCLUDE,
   });
 
-  const [conflicts, outsideAvailability] = await Promise.all([
+  const conflicts =
     task.status === "SKIPPED"
-      ? Promise.resolve([])
-      : findConflicts({
+      ? []
+      : await findConflicts({
           userId,
           date: task.date,
           startTime: task.startTime,
           endTime: task.endTime,
           excludeTaskId: task.id,
-        }),
-    task.status === "SKIPPED"
-      ? Promise.resolve(false)
-      : isTaskOutsideUserAvailability(userId, task),
-  ]);
+        });
 
-  return { task, conflicts, outsideAvailability };
+  return { task, conflicts };
 }
 
 function collectConflicts(sourceTasks, targetTasks) {

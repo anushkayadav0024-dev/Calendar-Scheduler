@@ -1,5 +1,4 @@
 const plannerService = require("../services/planner.service");
-const availabilityService = require("../services/availability.service");
 
 async function overview(req, res, next) {
   try {
@@ -37,7 +36,7 @@ async function resolveUnfinished(req, res, next) {
 
 async function suggestSlots(req, res, next) {
   try {
-    const slots = await availabilityService.getSuggestedSlots(
+    const slots = await plannerService.getSuggestedSlots(
       req.user.id,
       req.validatedQuery,
       { userTimezone: req.user.timezone }

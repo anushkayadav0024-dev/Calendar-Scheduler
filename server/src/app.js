@@ -7,7 +7,7 @@ const taskRoutes = require("./routes/task.routes");
 const recurrenceRoutes = require("./routes/recurrence.routes");
 const plannerRoutes = require("./routes/planner.routes");
 const summaryRoutes = require("./routes/summary.routes");
-const availabilityRoutes = require("./routes/availability.routes");
+const reminderRoutes = require("./routes/reminder.routes");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -50,8 +50,8 @@ app.use("/api/planner", plannerRoutes);
 // Weekly summary analytics (protected inside summary.routes.js)
 app.use("/api/summary", summaryRoutes);
 
-// Host availability rules & date overrides (protected inside availability.routes.js)
-app.use("/api/availability", availabilityRoutes);
+// Browser & email reminder routes (protected inside reminder.routes.js)
+app.use("/api/reminders", reminderRoutes);
 
 // 404 handler for unknown routes (must come after all real routes)
 app.use(notFoundHandler);

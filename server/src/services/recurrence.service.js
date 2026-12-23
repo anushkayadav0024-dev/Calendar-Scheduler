@@ -246,6 +246,15 @@ async function listRecurrences(userId) {
 async function createRecurrence(userId, data, options = {}) {
   await assertOwnedCategory(userId, data.categoryId);
 
+  let defaultRemind = 10;
+  if (data.remindBeforeMin === undefined) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { defaultRemindBeforeMin: true },
+    });
+    defaultRemind = user?.defaultRemindBeforeMin ?? 10;
+  }
+
   const recurrence = await prisma.recurrence.create({
     data: {
       userId,
@@ -257,7 +266,10 @@ async function createRecurrence(userId, data, options = {}) {
       daysOfWeek: formatDaysOfWeek(data.daysOfWeek),
       startDate: data.startDate,
       endDate: data.endDate ?? null,
-      remindBeforeMin: data.remindBeforeMin ?? 10,
+      remindBeforeMin:
+        data.remindBeforeMin !== undefined
+          ? data.remindBeforeMin
+          : defaultRemind,
     },
     include: RECURRENCE_WITH_CATEGORY_INCLUDE,
   });

@@ -11,19 +11,19 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  username     String   @unique
-  timezone     String   @default("UTC")
-  createdAt    DateTime @default(now())
+  id                     String   @id @default(cuid())
+  name                   String
+  email                  String   @unique
+  passwordHash           String
+  username               String   @unique
+  timezone               String   @default("UTC")
+  defaultRemindBeforeMin Int      @default(10)
+  emailReminders         Boolean  @default(false)
+  createdAt              DateTime @default(now())
 
-  categories            Category[]
-  tasks                 Task[]
-  recurrences           Recurrence[]
-  availabilityRules     AvailabilityRule[]
-  availabilityOverrides AvailabilityOverride[]
+  categories  Category[]
+  tasks       Task[]
+  recurrences Recurrence[]
 }
 
 model Category {
@@ -92,33 +92,4 @@ model Task {
   @@unique([recurrenceId, date])
   @@index([userId, date])
   @@index([categoryId])
-}
-
-model AvailabilityRule {
-  id        String @id @default(cuid())
-  userId    String
-  // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
-  dayOfWeek Int
-  // Local time in host's timezone, stored as "HH:mm" (e.g., "09:00")
-  startTime String
-  endTime   String
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, dayOfWeek])
-}
-
-model AvailabilityOverride {
-  id            String  @id @default(cuid())
-  userId        String
-  // Local calendar date in host's timezone, stored as "YYYY-MM-DD"
-  date          String
-  isUnavailable Boolean @default(false)
-  // Optional custom hours ("HH:mm") when isUnavailable is false
-  startTime     String?
-  endTime       String?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, date])
 }

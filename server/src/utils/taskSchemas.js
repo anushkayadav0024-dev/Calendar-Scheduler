@@ -1,5 +1,5 @@
 const { z } = require("zod");
-const { TIME_REGEX, timeToMinutes } = require("./availabilitySchemas");
+const { TIME_REGEX, timeToMinutes } = require("./dateTime");
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_RANGE_DAYS = 62;
@@ -89,8 +89,7 @@ const createTaskSchema = z
       .int("remindBeforeMin must be a whole number")
       .min(0, "remindBeforeMin cannot be negative")
       .max(1440, "remindBeforeMin must be at most 1440 minutes")
-      .optional()
-      .default(10),
+      .optional(),
   })
   .refine(
     (task) => timeToMinutes(task.endTime) > timeToMinutes(task.startTime),
