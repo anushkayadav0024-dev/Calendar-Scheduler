@@ -234,21 +234,21 @@ export default function ReminderProvider({ children }) {
             return (
               <div
                 key={key}
-                className="toast-in rounded-2xl border border-sky-200 bg-white/95 p-4 shadow-(--shadow-lift) backdrop-blur-md dark:border-[#4A2E3A] dark:bg-[#33202A] dark:shadow-none"
+                className="toast-in rounded-2xl border border-sky-200 bg-white/95 p-4 shadow-(--shadow-lift) backdrop-blur-md dark:border-[#30525C] dark:bg-[#224550] dark:shadow-none"
                 style={{
                   borderLeftWidth: "4px",
-                  borderLeftColor: reminder.color || "#A65F70",
+                  borderLeftColor: reminder.color || "#09A1A1",
                 }}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-700 dark:text-[#DDAEAD]">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-700 dark:text-[#8FE3E3]">
                       Reminder
                     </p>
-                    <p className="mt-0.5 truncate font-display text-sm font-semibold text-ink-strong dark:text-[#F7EEE5]">
+                    <p className="mt-0.5 truncate font-display text-sm font-semibold text-ink-strong dark:text-[#F4F1EA]">
                       Time to start: {reminder.title}
                     </p>
-                    <p className="text-xs tabular-nums text-muted dark:text-[#C9A8AA]">
+                    <p className="text-xs tabular-nums text-muted dark:text-[#ACC0D3]">
                       {reminder.startTime}–{reminder.endTime}
                       {reminder.categoryName ? ` · ${reminder.categoryName}` : ""}
                     </p>
@@ -259,7 +259,7 @@ export default function ReminderProvider({ children }) {
                     onClick={toggleMute}
                     aria-label={muted ? "Unmute reminder beep" : "Mute reminder beep"}
                     title={muted ? "Unmute reminder beep" : "Mute reminder beep"}
-                    className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-sky-100 hover:text-ink-strong dark:text-[#DDAEAD] dark:hover:bg-[#4A2E3A] dark:hover:text-[#F7EEE5]"
+                    className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-sky-100 hover:text-ink-strong dark:text-[#ACC0D3] dark:hover:bg-[#30525C] dark:hover:text-[#F4F1EA]"
                   >
                     {muted ? (
                       <BellOffIcon className="h-4 w-4" />
