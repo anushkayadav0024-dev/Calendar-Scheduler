@@ -1,7 +1,15 @@
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ReminderProvider from "./components/ReminderProvider";
+import AnimatedBackground from "./components/ui/AnimatedBackground";
 import { AuthProvider } from "./hooks/useAuth";
 import CategoriesPage from "./pages/CategoriesPage";
 import DashboardPage from "./pages/DashboardPage";
@@ -12,11 +20,14 @@ import SettingsPage from "./pages/SettingsPage";
 import SummaryPage from "./pages/SummaryPage";
 
 function AppLayout() {
+  const location = useLocation();
   return (
     <ReminderProvider>
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen pb-20 md:pb-0 md:pl-60">
         <Navbar />
-        <Outlet />
+        <div key={location.pathname} className="page-enter">
+          <Outlet />
+        </div>
       </div>
     </ReminderProvider>
   );
@@ -25,6 +36,7 @@ function AppLayout() {
 export default function App() {
   return (
     <AuthProvider>
+      <AnimatedBackground />
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
