@@ -14,7 +14,9 @@ async function overview(req, res, next) {
 
 async function repeatDay(req, res, next) {
   try {
-    const result = await plannerService.repeatDay(req.user.id, req.body);
+    const result = await plannerService.repeatDay(req.user.id, req.body, {
+      userTimezone: req.user.timezone,
+    });
     return res.status(201).json(result);
   } catch (err) {
     return next(err);

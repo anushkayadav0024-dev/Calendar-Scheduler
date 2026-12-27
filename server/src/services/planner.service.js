@@ -1,5 +1,6 @@
 const { DateTime } = require("luxon");
 const prisma = require("../utils/prisma");
+const AppError = require("../utils/appError");
 const {
   TASK_WITH_CATEGORY_INCLUDE,
   timeToMinutes,
@@ -238,7 +239,14 @@ async function getOverview(userId, options = {}) {
  * exact duplicates with the same title, startTime, endTime). Always creates
  * copied tasks as PENDING.
  */
-async function repeatDay(userId, { fromDate, toDates }) {
+async function repeatDay(userId, { fromDate, toDates }, options = {}) {
+  const today =
+    options.today || getTodayInUserTimezone(options.userTimezone || "UTC");
+
+  if (toDates.some((d) => d < today)) {
+    throw new AppError(400, "You can't schedule tasks on past days.");
+  }
+
   const uniqueTargets = Array.from(new Set(toDates)).filter(
     (d) => d !== fromDate
   );

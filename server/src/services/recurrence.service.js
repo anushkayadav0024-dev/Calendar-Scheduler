@@ -8,6 +8,7 @@ const {
 } = require("./conflict.service");
 
 const HORIZON_DAYS = 28;
+const PAST_DATE_MESSAGE = "You can't schedule tasks on past days.";
 
 const RECURRENCE_WITH_CATEGORY_INCLUDE = {
   category: {
@@ -101,6 +102,14 @@ async function resolveUserTimezone(userId, providedTimezone) {
 async function ensureHorizon(userId, options = {}) {
   const timezone = await resolveUserTimezone(userId, options.userTimezone);
   const today = options.today || getTodayInUserTimezone(timezone);
+
+  if (
+    data.startDate !== undefined &&
+    data.startDate !== existing.startDate &&
+    data.startDate < today
+  ) {
+    throw new AppError(400, PAST_DATE_MESSAGE);
+  }
   const horizonEnd = addDaysToDateStr(today, HORIZON_DAYS);
   const rangeEnd =
     options.untilDate && options.untilDate > horizonEnd
@@ -246,14 +255,18 @@ async function listRecurrences(userId) {
 async function createRecurrence(userId, data, options = {}) {
   await assertOwnedCategory(userId, data.categoryId);
 
-  let defaultRemind = 10;
-  if (data.remindBeforeMin === undefined) {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { defaultRemindBeforeMin: true },
-    });
-    defaultRemind = user?.defaultRemindBeforeMin ?? 10;
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { timezone: true, defaultRemindBeforeMin: true },
+  });
+  const timezone = options.userTimezone || user?.timezone || "UTC";
+  const today = options.today || getTodayInUserTimezone(timezone);
+
+  if (data.startDate < today) {
+    throw new AppError(400, PAST_DATE_MESSAGE);
   }
+
+  const defaultRemind = user?.defaultRemindBeforeMin ?? 10;
 
   const recurrence = await prisma.recurrence.create({
     data: {
@@ -315,6 +328,14 @@ async function updateRecurrence(userId, recurrenceId, data, options = {}) {
 
   const timezone = await resolveUserTimezone(userId, options.userTimezone);
   const today = options.today || getTodayInUserTimezone(timezone);
+
+  if (
+    data.startDate !== undefined &&
+    data.startDate !== existing.startDate &&
+    data.startDate < today
+  ) {
+    throw new AppError(400, PAST_DATE_MESSAGE);
+  }
 
   const recurrence = await prisma.$transaction(async (tx) => {
     const updated = await tx.recurrence.update({
@@ -412,6 +433,14 @@ async function deleteRecurrence(userId, recurrenceId, options = {}) {
   const existing = await findOwnedRecurrence(userId, recurrenceId);
   const timezone = await resolveUserTimezone(userId, options.userTimezone);
   const today = options.today || getTodayInUserTimezone(timezone);
+
+  if (
+    data.startDate !== undefined &&
+    data.startDate !== existing.startDate &&
+    data.startDate < today
+  ) {
+    throw new AppError(400, PAST_DATE_MESSAGE);
+  }
   const yesterday = addDaysToDateStr(today, -1);
 
   await prisma.$transaction(async (tx) => {

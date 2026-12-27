@@ -82,7 +82,11 @@ async function move(req, res, next) {
 
 async function moveUnfinished(req, res, next) {
   try {
-    const result = await taskService.moveUnfinishedTasks(req.user.id, req.body);
+    const result = await taskService.moveUnfinishedTasks(
+      req.user.id,
+      req.body,
+      { userTimezone: req.user.timezone }
+    );
     return res.status(200).json(result);
   } catch (err) {
     return next(err);
@@ -91,7 +95,9 @@ async function moveUnfinished(req, res, next) {
 
 async function copyDay(req, res, next) {
   try {
-    const result = await taskService.copyDayTasks(req.user.id, req.body);
+    const result = await taskService.copyDayTasks(req.user.id, req.body, {
+      userTimezone: req.user.timezone,
+    });
     return res.status(201).json(result);
   } catch (err) {
     return next(err);

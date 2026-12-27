@@ -11,6 +11,7 @@ const { ensureHorizon } = require("./recurrence.service");
 
 const FUTURE_DONE_MESSAGE =
   "You can only complete tasks scheduled for today or earlier.";
+const PAST_DATE_MESSAGE = "You can't schedule tasks on past days.";
 
 function getTodayInUserTimezone(timezone) {
   return DateTime.now()
@@ -87,7 +88,11 @@ async function createTask(userId, data, options = {}) {
     select: { timezone: true, defaultRemindBeforeMin: true },
   });
   const timezone = options.userTimezone || userDefaults?.timezone || "UTC";
-  const today = getTodayInUserTimezone(timezone);
+  const today = options.today || getTodayInUserTimezone(timezone);
+
+  if (data.date < today) {
+    throw new AppError(400, PAST_DATE_MESSAGE);
+  }
 
   if (data.status === "DONE" && data.date > today) {
     throw new AppError(400, FUTURE_DONE_MESSAGE);
@@ -147,7 +152,12 @@ async function updateTask(userId, taskId, data, options = {}) {
   }
 
   const timezone = await resolveUserTimezone(userId, options.userTimezone);
-  const today = getTodayInUserTimezone(timezone);
+  const today = options.today || getTodayInUserTimezone(timezone);
+
+  // Reject changing a task's date to a past day (status updates on existing past tasks stay allowed)
+  if (data.date !== undefined && data.date !== existing.date && data.date < today) {
+    throw new AppError(400, PAST_DATE_MESSAGE);
+  }
 
   // Reject explicitly setting DONE on a future date
   if (data.status === "DONE" && nextDate > today) {
@@ -231,7 +241,11 @@ async function moveTask(
   }
 
   const timezone = await resolveUserTimezone(userId, options.userTimezone);
-  const today = getTodayInUserTimezone(timezone);
+  const today = options.today || getTodayInUserTimezone(timezone);
+
+  if (date < today) {
+    throw new AppError(400, PAST_DATE_MESSAGE);
+  }
 
   // Moving a DONE task to a future date resets its status to PENDING
   const nextStatus =
@@ -282,7 +296,14 @@ function collectConflicts(sourceTasks, targetTasks) {
   return Array.from(conflictMap.values());
 }
 
-async function moveUnfinishedTasks(userId, { fromDate, toDate }) {
+async function moveUnfinishedTasks(userId, { fromDate, toDate }, options = {}) {
+  const timezone = await resolveUserTimezone(userId, options.userTimezone);
+  const today = options.today || getTodayInUserTimezone(timezone);
+
+  if (toDate < today) {
+    throw new AppError(400, PAST_DATE_MESSAGE);
+  }
+
   const result = await prisma.$transaction(async (tx) => {
     const pendingTasks = await tx.task.findMany({
       where: {
@@ -360,7 +381,14 @@ async function moveUnfinishedTasks(userId, { fromDate, toDate }) {
   };
 }
 
-async function copyDayTasks(userId, { fromDate, toDate }) {
+async function copyDayTasks(userId, { fromDate, toDate }, options = {}) {
+  const timezone = await resolveUserTimezone(userId, options.userTimezone);
+  const today = options.today || getTodayInUserTimezone(timezone);
+
+  if (toDate < today) {
+    throw new AppError(400, PAST_DATE_MESSAGE);
+  }
+
   const result = await prisma.$transaction(async (tx) => {
     const sourceTasks = await tx.task.findMany({
       where: {
@@ -437,6 +465,7 @@ async function copyDayTasks(userId, { fromDate, toDate }) {
 
 module.exports = {
   FUTURE_DONE_MESSAGE,
+  PAST_DATE_MESSAGE,
   getTodayInUserTimezone,
   listTasks,
   createTask,
