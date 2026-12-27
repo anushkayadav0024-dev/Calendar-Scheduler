@@ -1,7 +1,6 @@
-# Next Phase Progress — No Past Scheduling, 7-Day View & Dark Theme
+# Rosewood Dark Theme Progress
 
-- [x] 1. Backend: block scheduling tasks/copies/moves/recurrences on past dates + Jest tests
-- [ ] 2. Frontend: dimmed hatched past days, read-only past modal, min=today pickers & error toast
-- [ ] 3. Rolling "7 days" planner view (desktop default, synced with 7-day strip, column scroll/highlight)
-- [ ] 4. Class-based Dark theme (Tailwind v4 `@custom-variant`, ThemeProvider, anti-flash script, dark styles across whole app)
-- [ ] 5. Final check: run `npm --prefix server test` and `npm --prefix client run build`, verify checklist, tick `PROGRESS.md`
+- [x] 1. Tokens and base re-skin (app shell, sidebar, mobile bar, cards, buttons, inputs, modals, badges, tooltips, user card, color-scheme)
+- [ ] 2. Calendar, planner, and data views (grid, blocks, strip, side list, unfinished card, task modal, reminder, toasts, skeletons, empty states, progress bars/rings, Summary, Dashboard, Categories, Settings)
+- [ ] 3. Animated background (dark Rosewood gradient and low-opacity blurred blobs)
+- [ ] 4. Final check (WCAG AA contrast table, client build, tick PROGRESS.md, short checklist)

@@ -62,17 +62,17 @@ export default function TimezoneSelect({ value, onChange }) {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between rounded-md border border-slate-300 bg-white px-3 py-2 text-left text-sm text-slate-900 shadow-sm hover:border-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+        className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-sky-300 bg-white px-3 py-2 text-left text-sm text-ink-strong shadow-xs transition hover:border-steel-500 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none dark:border-[#916878] dark:bg-[#33202A] dark:text-[#F7EEE5] dark:shadow-none dark:hover:border-[#DDAEAD] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30"
       >
         <span className="truncate">{value || "Select timezone"}</span>
-        <span className="ml-2 text-xs text-slate-400">
+        <span className="ml-2 text-xs text-muted dark:text-[#C9A8AA]">
           {open ? "▲" : "▼"}
         </span>
       </button>
 
       {open && (
-        <div className="absolute z-30 mt-1 w-full rounded-md border border-slate-200 bg-white shadow-lg">
-          <div className="border-b border-slate-100 p-2">
+        <div className="absolute z-30 mt-1 w-full rounded-xl border border-sky-200 bg-white shadow-(--shadow-lift) dark:border-[#4A2E3A] dark:bg-[#33202A] dark:shadow-none">
+          <div className="border-b border-sky-100 p-2 dark:border-[#4A2E3A]/65">
             <input
               type="text"
               autoFocus
@@ -82,7 +82,7 @@ export default function TimezoneSelect({ value, onChange }) {
                 if (e.key === "Escape") setOpen(false);
               }}
               placeholder="Search timezones (e.g. Kolkata, New York)..."
-              className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-sky-300 bg-white px-2.5 py-1.5 text-sm text-ink-strong placeholder:text-muted-light focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none dark:border-[#916878] dark:bg-[#28171E] dark:text-[#F7EEE5] dark:placeholder:text-[#9E7E82] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30"
             />
           </div>
 
@@ -91,7 +91,9 @@ export default function TimezoneSelect({ value, onChange }) {
             className="max-h-56 overflow-y-auto py-1 text-sm"
           >
             {filteredZones.length === 0 ? (
-              <li className="px-3 py-2 text-slate-500">No matching timezones</li>
+              <li className="px-3 py-2 text-muted dark:text-[#C9A8AA]">
+                No matching timezones
+              </li>
             ) : (
               filteredZones.map((zone) => (
                 <li key={zone}>
@@ -100,10 +102,10 @@ export default function TimezoneSelect({ value, onChange }) {
                     role="option"
                     aria-selected={zone === value}
                     onClick={() => handleSelect(zone)}
-                    className={`w-full px-3 py-1.5 text-left hover:bg-indigo-50 hover:text-indigo-700 ${
+                    className={`w-full cursor-pointer px-3 py-1.5 text-left transition hover:bg-brand-50 hover:text-brand-800 dark:hover:bg-[#713B4B]/60 dark:hover:text-[#F7EEE5] ${
                       zone === value
-                        ? "bg-indigo-50 font-medium text-indigo-700"
-                        : "text-slate-700"
+                        ? "bg-brand-50 font-medium text-brand-800 dark:bg-[#713B4B] dark:text-[#F7EEE5]"
+                        : "text-ink dark:text-[#F7EEE5]"
                     }`}
                   >
                     {zone}
