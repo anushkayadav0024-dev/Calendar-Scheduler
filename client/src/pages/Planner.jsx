@@ -10,6 +10,7 @@ import TaskBlock from "../components/planner/TaskBlock";
 import TaskModal from "../components/planner/TaskModal";
 import UnfinishedCard from "../components/planner/UnfinishedCard";
 import WeekGrid from "../components/planner/WeekGrid";
+import { Button, PageHeader, Skeleton, Toast } from "../components/ui";
 import { useAuth } from "../hooks/useAuth";
 import { parseApiError } from "../utils/errors";
 import {
@@ -259,7 +260,12 @@ export default function PlannerPage() {
   );
 
   return (
-    <main className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
+    <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
+      <PageHeader
+        title="Planner"
+        subtitle="Time-block your study week, repeat habits, and resolve conflicts."
+      />
+
       <SevenDayStrip
         overview={overview}
         loading={overviewLoading}
@@ -297,22 +303,19 @@ export default function PlannerPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="flex items-center justify-between gap-4 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900"
         >
           <span>{error}</span>
-          <button
-            type="button"
-            onClick={fetchTasks}
-            className="shrink-0 font-medium underline"
-          >
+          <Button variant="dangerOutline" size="sm" onClick={fetchTasks}>
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
       {loading && tasks.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
-          Loading schedule...
+        <div className="space-y-3 rounded-2xl border border-sky-200 bg-white/90 p-6 shadow-(--shadow-soft)">
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-[420px] w-full rounded-xl" />
         </div>
       ) : view === "day" ? (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -346,16 +349,11 @@ export default function PlannerPage() {
       )}
 
       {toast && (
-        <div
-          role="status"
-          className={`fixed right-5 bottom-5 z-50 rounded-lg border px-4 py-2.5 text-sm font-medium shadow-lg ${
-            toast.tone === "warning"
-              ? "border-amber-300 bg-amber-50 text-amber-900"
-              : "border-emerald-200 bg-emerald-50 text-emerald-800"
-          }`}
-        >
-          {toast.message}
-        </div>
+        <Toast
+          message={toast.message}
+          tone={toast.tone}
+          onDismiss={() => setToast(null)}
+        />
       )}
     </main>
   );

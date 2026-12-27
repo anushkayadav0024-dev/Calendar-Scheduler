@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { resolveUnfinishedApi } from "../../api/planner";
 import { parseApiError } from "../../utils/errors";
+import { Button, Card } from "../ui";
+import { RepeatIcon, WarningIcon } from "../ui/Icons";
 
 export default function UnfinishedCard({ groups, onResolved }) {
   const allTasks = useMemo(
@@ -13,7 +15,6 @@ export default function UnfinishedCard({ groups, onResolved }) {
   const [feedback, setFeedback] = useState(null);
   const inFlightRef = useRef(false);
 
-  // Only render when there are unfinished tasks from earlier days (or a just-shown message)
   if (allTasks.length === 0 && !feedback) {
     return null;
   }
@@ -89,22 +90,27 @@ export default function UnfinishedCard({ groups, onResolved }) {
   }
 
   return (
-    <section className="rounded-xl border border-amber-300 bg-amber-50/60 p-4 shadow-sm sm:p-5">
+    <Card className="border-peach-400 bg-peach-50/90 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold text-amber-950">
-            Unfinished from earlier days ({allTasks.length})
-          </h2>
-          <p className="text-xs text-amber-800">
-            Select pending tasks from the last 7 days to reschedule or skip.
-          </p>
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-peach-200 text-ink-strong">
+            <WarningIcon className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="font-display text-sm font-semibold text-ink-strong">
+              Unfinished from earlier days ({allTasks.length})
+            </h2>
+            <p className="text-xs text-muted">
+              Select pending tasks from the last 7 days to reschedule or skip.
+            </p>
+          </div>
         </div>
 
         {allTasks.length > 0 && (
           <button
             type="button"
             onClick={toggleAll}
-            className="text-xs font-medium text-amber-900 underline"
+            className="cursor-pointer text-xs font-semibold text-steel-700 underline underline-offset-2 hover:text-ink-strong"
           >
             {selectedIds.length === allTasks.length
               ? "Clear selection"
@@ -118,12 +124,12 @@ export default function UnfinishedCard({ groups, onResolved }) {
           {groups.map((group) => (
             <div
               key={group.date}
-              className="rounded-lg border border-amber-200/80 bg-white/90"
+              className="overflow-hidden rounded-xl border border-peach-300/80 bg-white/95"
             >
-              <p className="border-b border-amber-100 px-3 py-1.5 text-xs font-semibold text-slate-600">
+              <p className="border-b border-peach-100 bg-peach-50/60 px-3 py-1.5 text-xs font-semibold text-ink">
                 {group.date}
               </p>
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-sky-100">
                 {group.tasks.map((task) => (
                   <li
                     key={task.id}
@@ -135,28 +141,26 @@ export default function UnfinishedCard({ groups, onResolved }) {
                       disabled={Boolean(busyAction)}
                       onChange={() => toggleTask(task.id)}
                       aria-label={`Select ${task.title}`}
-                      className="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600"
+                      className="h-4 w-4 shrink-0 rounded border-sky-300 text-brand-600"
                     />
-                    <span className="w-24 shrink-0 text-xs text-slate-500">
+                    <span className="w-24 shrink-0 text-xs tabular-nums text-muted">
                       {task.startTime}–{task.endTime}
                     </span>
                     <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
                       style={{
-                        backgroundColor: task.category?.color || "#6366f1",
+                        backgroundColor: task.category?.color || "#09A1A1",
                       }}
                       aria-hidden="true"
                     />
-                    <span className="truncate font-medium text-slate-900">
+                    <span className="flex min-w-0 items-center gap-1 truncate font-medium text-ink-strong">
                       {task.recurrenceId && (
-                        <span
-                          className="mr-1 text-xs text-indigo-600"
-                          title="Recurring task"
-                        >
-                          ↻
-                        </span>
+                        <RepeatIcon
+                          className="h-3 w-3 shrink-0 text-brand-700"
+                          aria-label="Recurring task"
+                        />
                       )}
-                      {task.title}
+                      <span className="truncate">{task.title}</span>
                     </span>
                   </li>
                 ))}
@@ -165,32 +169,32 @@ export default function UnfinishedCard({ groups, onResolved }) {
           ))}
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <Button
+              size="sm"
+              loading={busyAction === "moveToToday"}
               disabled={selectedIds.length === 0 || Boolean(busyAction)}
               onClick={() => handleAction("moveToToday")}
-              className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {busyAction === "moveToToday" ? "Moving..." : "Move to today"}
-            </button>
-            <button
-              type="button"
+              Move to today
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={busyAction === "moveToTomorrow"}
               disabled={selectedIds.length === 0 || Boolean(busyAction)}
               onClick={() => handleAction("moveToTomorrow")}
-              className="rounded-md border border-indigo-300 bg-white px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {busyAction === "moveToTomorrow"
-                ? "Moving..."
-                : "Move to tomorrow"}
-            </button>
-            <button
-              type="button"
+              Move to tomorrow
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={busyAction === "skip"}
               disabled={selectedIds.length === 0 || Boolean(busyAction)}
               onClick={() => handleAction("skip")}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {busyAction === "skip" ? "Skipping..." : "Skip"}
-            </button>
+              Skip
+            </Button>
           </div>
         </div>
       )}
@@ -198,14 +202,12 @@ export default function UnfinishedCard({ groups, onResolved }) {
       {feedback && (
         <div
           role="status"
-          className={`mt-3 rounded-md border px-3 py-2 text-xs ${
-            feedback.tone === "error"
-              ? "border-red-200 bg-red-50 text-red-700"
-              : feedback.tone === "warning"
-                ? "border-amber-300 bg-amber-100 text-amber-950"
-                : feedback.tone === "success"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-white text-slate-700"
+          className={`mt-3 rounded-xl border px-3 py-2 text-xs ${
+            feedback.tone === "error" || feedback.tone === "warning"
+              ? "border-coral-300 bg-coral-50 text-coral-900"
+              : feedback.tone === "success"
+                ? "border-brand-200 bg-brand-50 text-brand-800"
+                : "border-sky-200 bg-white text-ink"
           }`}
         >
           <p className="font-medium">{feedback.message}</p>
@@ -220,6 +222,6 @@ export default function UnfinishedCard({ groups, onResolved }) {
           )}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

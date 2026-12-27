@@ -13,6 +13,8 @@ import {
 } from "../../api/tasks";
 import { parseApiError } from "../../utils/errors";
 import { minutesToTime, timeToMinutes } from "../../utils/time";
+import { Button, Input, Modal, Select, Textarea } from "../ui";
+import { RepeatIcon, SparkleIcon, TrashIcon, WarningIcon } from "../ui/Icons";
 
 const ISO_DAYS = [
   { value: 1, label: "Mon" },
@@ -430,59 +432,42 @@ export default function TaskModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="task-modal-title"
+    <Modal
+      title={isEditing ? "Edit Task" : "New Task"}
+      onClose={onClose}
+      maxWidth="max-w-lg"
     >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
-        <div className="flex items-center justify-between">
-          <h2
-            id="task-modal-title"
-            className="text-lg font-semibold text-slate-900"
-          >
-            {isEditing ? "Edit Task" : "New Task"}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-          >
-            Close
-          </button>
+      {error && (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2.5 text-sm text-coral-900"
+        >
+          {error}
         </div>
+      )}
 
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-          >
-            {error}
-          </div>
-        )}
+      {conflicts.length > 0 && (
+        <div
+          role="status"
+          className="mb-4 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2.5 text-sm text-coral-900"
+        >
+          <p className="flex items-center gap-1.5 font-semibold">
+            <WarningIcon className="h-4 w-4 shrink-0" />
+            Overlaps with {conflicts.length}{" "}
+            {conflicts.length === 1 ? "task" : "tasks"} (you can still save)
+          </p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
+            {conflicts.map((c) => (
+              <li key={c.id}>
+                <span className="font-medium">{c.title}</span> ({c.startTime}–
+                {c.endTime})
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
-        {conflicts.length > 0 && (
-          <div
-            role="status"
-            className="mt-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900"
-          >
-            <p className="font-medium">
-              Heads up: overlaps with {conflicts.length}{" "}
-              {conflicts.length === 1 ? "task" : "tasks"} (you can still save)
-            </p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-amber-800">
-              {conflicts.map((c) => (
-                <li key={c.id}>
-                  <span className="font-medium">{c.title}</span> ({c.startTime}–
-                  {c.endTime})
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           {isEditing && isRecurring && (
             <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3">
               <p className="text-xs font-semibold text-indigo-900">
@@ -924,14 +909,15 @@ export default function TaskModal({
               >
                 Cancel
               </button>
-              <button
+              <Button
                 type="submit"
-                disabled={submitting || deleting}
-                className={`rounded-md px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60 ${
+                variant={
                   isEditing && isRecurring && editScope === "deleteSeries"
-                    ? "bg-red-600 hover:bg-red-700"
-                    : "bg-indigo-600 hover:bg-indigo-700"
-                }`}
+                    ? "danger"
+                    : "primary"
+                }
+                loading={submitting}
+                disabled={deleting}
               >
                 {submitting
                   ? "Saving..."
@@ -942,11 +928,10 @@ export default function TaskModal({
                       : repeatMode !== "none"
                         ? "Create repeating task"
                         : "Create task"}
-              </button>
+              </Button>
             </div>
           </div>
         </form>
-      </div>
-    </div>
+      </Modal>
   );
 }

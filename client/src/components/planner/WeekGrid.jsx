@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { DateTime } from "luxon";
 import {
   GRID_END_HOUR,
   GRID_START_HOUR,
@@ -29,9 +30,6 @@ export default function WeekGrid({
   const scrollContainerRef = useRef(null);
   const lastScrollKeyRef = useRef(null);
 
-  // Auto-scroll when the calendar loads or the user switches view/date range:
-  // - If today is visible: scroll ~1 hour above the current time.
-  // - Otherwise: scroll to the earliest task, or 08:00 if the day is empty.
   useEffect(() => {
     if (!readyToScroll || !scrollContainerRef.current) return;
     if (lastScrollKeyRef.current === scrollKey) return;
@@ -39,13 +37,12 @@ export default function WeekGrid({
 
     const includesToday = dates.includes(todayStr);
     let targetMinutes;
-
     if (includesToday) {
       targetMinutes = getCurrentMinutes(timezone) - 60;
     } else if (earliestTaskMin !== null && earliestTaskMin !== undefined) {
       targetMinutes = earliestTaskMin - 30;
     } else {
-      targetMinutes = 8 * 60; // 08:00 default
+      targetMinutes = 8 * 60;
     }
 
     const rawTop = ((targetMinutes - GRID_START_MIN) / 60) * HOUR_HEIGHT_PX;
@@ -56,42 +53,47 @@ export default function WeekGrid({
   }, [readyToScroll, scrollKey, dates, todayStr, timezone, earliestTaskMin]);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      {/* Vertical scroll inside the calendar; horizontal scroll below md for Week view */}
+    <div className="overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-(--shadow-soft)">
       <div ref={scrollContainerRef} className="max-h-[70vh] overflow-auto">
         <div className={isSingleDay ? "min-w-0" : "min-w-[820px]"}>
           {/* Sticky day header row */}
           <div
-            className="sticky top-0 z-30 grid border-b border-slate-200 bg-white/95 backdrop-blur"
+            className="sticky top-0 z-30 grid border-b border-sky-200 bg-white/95 backdrop-blur-sm"
             style={{
-              gridTemplateColumns: `60px repeat(${dates.length}, minmax(0, 1fr))`,
+              gridTemplateColumns: `64px repeat(${dates.length}, minmax(0, 1fr))`,
             }}
           >
-            <div className="border-r border-slate-100 px-2 py-2.5 text-right text-[11px] font-medium text-slate-400">
+            <div className="flex items-center justify-end border-r border-sky-100 px-2.5 py-2.5 text-[11px] font-medium text-muted">
               Time
             </div>
             {dates.map((date) => {
               const isToday = date === todayStr;
+              const weekday = DateTime.fromISO(date).weekday;
+              const isWeekend = weekday === 6 || weekday === 7;
               const header = formatDayHeader(date);
               return (
                 <div
                   key={date}
-                  className={`border-l border-slate-200 px-2 py-2 text-center ${
-                    isToday ? "bg-indigo-50/70" : ""
+                  className={`border-l border-sky-200/70 px-2 py-2.5 text-center ${
+                    isToday
+                      ? "bg-peach-100/80"
+                      : isWeekend
+                        ? "bg-sky-50/90"
+                        : "bg-white"
                   }`}
                 >
                   <p
-                    className={`text-xs font-medium uppercase tracking-wide ${
-                      isToday ? "text-indigo-600" : "text-slate-500"
+                    className={`text-[11px] font-semibold uppercase tracking-wide ${
+                      isToday ? "text-ink-strong" : "text-muted"
                     }`}
                   >
                     {header.shortDay}
                   </p>
                   <p
-                    className={`mx-auto mt-0.5 flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${
+                    className={`mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${
                       isToday
-                        ? "bg-indigo-600 text-white"
-                        : "text-slate-800"
+                        ? "bg-brand-600 text-white shadow-xs"
+                        : "text-ink-strong"
                     }`}
                   >
                     {header.dayNum}
@@ -101,26 +103,25 @@ export default function WeekGrid({
             })}
           </div>
 
-          {/* Time labels + Day columns */}
           <div
             className="grid"
             style={{
-              gridTemplateColumns: `60px repeat(${dates.length}, minmax(0, 1fr))`,
+              gridTemplateColumns: `64px repeat(${dates.length}, minmax(0, 1fr))`,
             }}
           >
-            {/* Left time axis (06:00 - 24:00) */}
+            {/* Readable left time axis (06:00 - 24:00) */}
             <div
               style={{ height: `${TOTAL_GRID_HEIGHT_PX}px` }}
-              className="relative border-r border-slate-100 bg-slate-50/60"
+              className="relative border-r border-sky-100 bg-sky-50/50"
             >
               {HOURS.map((hour, index) => (
                 <div
                   key={hour}
                   style={{ height: `${HOUR_HEIGHT_PX}px` }}
-                  className="relative pr-2 text-right"
+                  className="relative pr-2.5 text-right"
                 >
                   <span
-                    className={`text-[11px] font-medium text-slate-400 ${
+                    className={`text-[11px] font-medium tabular-nums text-muted ${
                       index === 0 ? "block pt-0.5" : "relative -top-2 inline-block"
                     }`}
                   >

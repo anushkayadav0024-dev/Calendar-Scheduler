@@ -1,3 +1,6 @@
+import { Button } from "../ui";
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "../ui/Icons";
+
 export default function CalendarHeader({
   label,
   view,
@@ -9,20 +12,20 @@ export default function CalendarHeader({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex overflow-hidden rounded-md border border-slate-300 bg-white">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="inline-flex overflow-hidden rounded-xl border border-sky-200 bg-white/95 shadow-xs">
           <button
             type="button"
             onClick={onPrev}
             aria-label="Previous"
-            className="border-r border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="flex cursor-pointer items-center border-r border-sky-100 px-2.5 py-2 text-ink transition hover:bg-sky-50"
           >
-            ← Prev
+            <ChevronLeftIcon className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={onToday}
-            className="border-r border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="cursor-pointer border-r border-sky-100 px-3 py-1.5 text-sm font-medium text-ink transition hover:bg-peach-50 hover:text-ink-strong"
           >
             Today
           </button>
@@ -30,54 +33,46 @@ export default function CalendarHeader({
             type="button"
             onClick={onNext}
             aria-label="Next"
-            className="px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="flex cursor-pointer items-center px-2.5 py-2 text-ink transition hover:bg-sky-50"
           >
-            Next →
+            <ChevronRightIcon className="h-4 w-4" />
           </button>
         </div>
 
-        <h1 className="ml-1 text-lg font-semibold text-slate-900 sm:text-xl">
+        <h2 className="font-display text-lg font-semibold text-ink-strong sm:text-xl">
           {label}
-        </h1>
+        </h2>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2.5">
         <div
-          className="inline-flex overflow-hidden rounded-md border border-slate-300 bg-white"
+          className="inline-flex rounded-xl border border-sky-200 bg-sky-50/90 p-1 shadow-xs"
           role="group"
           aria-label="Calendar view"
         >
-          <button
-            type="button"
-            onClick={() => onViewChange("week")}
-            className={`px-3 py-1.5 text-sm font-medium transition ${
-              view === "week"
-                ? "bg-indigo-600 text-white"
-                : "text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            Week
-          </button>
-          <button
-            type="button"
-            onClick={() => onViewChange("day")}
-            className={`px-3 py-1.5 text-sm font-medium transition ${
-              view === "day"
-                ? "bg-indigo-600 text-white"
-                : "text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            Day
-          </button>
+          {["week", "day"].map((mode) => {
+            const active = view === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => onViewChange(mode)}
+                className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold capitalize transition duration-150 ${
+                  active
+                    ? "bg-white text-brand-800 shadow-xs ring-1 ring-sky-200"
+                    : "text-muted hover:text-ink-strong"
+                }`}
+              >
+                {mode}
+              </button>
+            );
+          })}
         </div>
 
-        <button
-          type="button"
-          onClick={onNewTask}
-          className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700"
-        >
-          + New task
-        </button>
+        <Button onClick={onNewTask}>
+          <PlusIcon className="h-4 w-4" />
+          New task
+        </Button>
       </div>
     </div>
   );

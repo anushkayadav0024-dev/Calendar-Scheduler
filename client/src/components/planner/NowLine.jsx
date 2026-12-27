@@ -6,7 +6,7 @@ import {
   getCurrentMinutes,
 } from "../../utils/time";
 
-// Horizontal red "now" indicator drawn only inside today's column, updated every minute
+// Coral horizontal "now" indicator drawn only inside today's column, updated every minute
 export default function NowLine({ timezone }) {
   const [minutes, setMinutes] = useState(() => getCurrentMinutes(timezone));
 
@@ -30,8 +30,8 @@ export default function NowLine({ timezone }) {
       className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
       aria-hidden="true"
     >
-      <span className="-ml-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-red-500" />
-      <span className="h-[2px] w-full bg-red-500" />
+      <span className="-ml-1.5 h-3 w-3 shrink-0 rounded-full bg-coral-500 ring-2 ring-white" />
+      <span className="h-[2px] w-full bg-coral-500" />
     </div>
   );
 }

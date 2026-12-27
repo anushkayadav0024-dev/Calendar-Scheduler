@@ -3,6 +3,8 @@ import { DateTime } from "luxon";
 import { repeatDayApi } from "../../api/planner";
 import { parseApiError } from "../../utils/errors";
 import { addDays } from "../../utils/time";
+import { Badge, Button, Card, ProgressBar, Skeleton } from "../ui";
+import { PlusIcon, RepeatIcon } from "../ui/Icons";
 
 function formatHours(minutes) {
   if (!minutes) return "0h";
@@ -36,8 +38,6 @@ export default function SevenDayStrip({
   const inFlightRef = useRef(false);
 
   const sourceDate = selectedDate || todayStr;
-
-  // Suggest the next 7 days after sourceDate for "Repeat this day on..."
   const nextDays = Array.from({ length: 7 }, (_, i) =>
     addDays(sourceDate, i + 1)
   );
@@ -50,17 +50,13 @@ export default function SevenDayStrip({
     return (
       <div
         role="alert"
-        className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900"
       >
         <span>{error}</span>
         {onRetry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="shrink-0 font-medium underline"
-          >
+          <Button variant="dangerOutline" size="sm" onClick={onRetry}>
             Retry
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -68,9 +64,14 @@ export default function SevenDayStrip({
 
   if (loading && !overview) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-4 text-center text-sm text-slate-500 shadow-sm">
-        Loading 7-day plan...
-      </div>
+      <Card className="p-5">
+        <Skeleton className="h-5 w-64" />
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+          {Array.from({ length: 7 }).map((_, i) => (
+            <Skeleton key={i} className="h-16 w-full rounded-xl" />
+          ))}
+        </div>
+      </Card>
     );
   }
 
@@ -138,12 +139,12 @@ export default function SevenDayStrip({
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <Card className="p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-slate-900">
+          <p className="text-sm font-semibold text-ink-strong">
             {plannedCount} of 7 days planned.{" "}
-            <span className="font-normal text-slate-600">
+            <span className="font-normal text-muted">
               {nextEmptyDay
                 ? `Plan ${formatFullWeekday(nextEmptyDay)} to keep your week full.`
                 : "Your entire week is planned!"}
@@ -152,64 +153,74 @@ export default function SevenDayStrip({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <Button
+            size="sm"
             onClick={() => onPlanDay?.(nextEmptyDay || sourceDate)}
-            className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-700"
           >
+            <PlusIcon className="h-3.5 w-3.5" />
             Plan this day
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               setRepeatOpen((prev) => !prev);
               setFeedback(null);
             }}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
           >
+            <RepeatIcon className="h-3.5 w-3.5" />
             Repeat this day on...
-          </button>
+          </Button>
         </div>
       </div>
 
-      {/* 7 day chips */}
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      {/* 7 rounded day cards */}
+      <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
         {days.map((day) => {
           const isSelected = day.date === selectedDate;
           const isToday = day.date === todayStr;
+          const pct =
+            day.taskCount > 0
+              ? Math.round((day.doneCount / day.taskCount) * 100)
+              : 0;
 
           return (
             <button
               key={day.date}
               type="button"
               onClick={() => onSelectDay?.(day.date)}
-              className={`rounded-lg border px-2.5 py-2 text-left transition ${
+              className={`group flex cursor-pointer flex-col justify-between rounded-xl border p-2.5 text-left transition duration-150 hover:-translate-y-0.5 hover:shadow-sm ${
                 isSelected
-                  ? "border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500"
+                  ? "border-brand-600 bg-brand-50/70 ring-1 ring-brand-500"
                   : day.isEmpty
-                    ? "border-amber-300 bg-amber-50/70 hover:border-amber-400"
-                    : "border-slate-200 bg-slate-50/60 hover:border-indigo-300"
+                    ? "border-dashed border-peach-400 bg-peach-50/60 hover:bg-peach-100/70"
+                    : "border-sky-200 bg-white/90 hover:border-steel-500"
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-semibold text-slate-900">
+                <span className="text-xs font-semibold text-ink-strong">
                   {formatChipDate(day.date)}
                 </span>
                 {isToday && (
-                  <span className="rounded bg-indigo-600 px-1 py-0.5 text-[9px] font-semibold uppercase text-white">
+                  <Badge tone="peach" className="px-1.5 py-0 text-[9px] font-bold">
                     Today
-                  </span>
+                  </Badge>
                 )}
               </div>
+
               {day.isEmpty ? (
-                <p className="mt-1 text-[11px] font-medium text-amber-800">
-                  empty
+                <p className="mt-2 inline-flex items-center gap-0.5 text-[11px] font-medium text-ink">
+                  <PlusIcon className="h-3 w-3 text-steel-700" />
+                  Plan
                 </p>
               ) : (
-                <p className="mt-1 text-[11px] text-slate-600">
-                  {day.taskCount} {day.taskCount === 1 ? "task" : "tasks"} ·{" "}
-                  {formatHours(day.plannedMinutes)}
-                </p>
+                <div className="mt-2 space-y-1">
+                  <p className="text-[11px] text-muted">
+                    {day.taskCount} {day.taskCount === 1 ? "task" : "tasks"} ·{" "}
+                    {formatHours(day.plannedMinutes)}
+                  </p>
+                  <ProgressBar value={pct} className="h-1.5" />
+                </div>
               )}
             </button>
           );
@@ -219,10 +230,11 @@ export default function SevenDayStrip({
       {repeatOpen && (
         <form
           onSubmit={handleRepeatSubmit}
-          className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3"
+          className="mt-4 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5"
         >
-          <p className="text-xs font-medium text-slate-700">
-            Copy tasks from <span className="font-semibold">{sourceDate}</span>{" "}
+          <p className="text-xs font-medium text-ink">
+            Copy tasks from{" "}
+            <span className="font-semibold text-ink-strong">{sourceDate}</span>{" "}
             onto:
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -231,10 +243,10 @@ export default function SevenDayStrip({
               return (
                 <label
                   key={date}
-                  className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                  className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                     checked
-                      ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                      ? "border-brand-600 bg-brand-50 text-brand-800"
+                      : "border-sky-300 bg-white text-ink hover:bg-sky-50"
                   }`}
                 >
                   <input
@@ -242,7 +254,7 @@ export default function SevenDayStrip({
                     checked={checked}
                     disabled={repeating}
                     onChange={() => toggleTarget(date)}
-                    className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
+                    className="h-3.5 w-3.5 rounded border-sky-300 text-brand-600"
                   />
                   {formatChipDate(date)}
                 </label>
@@ -250,21 +262,22 @@ export default function SevenDayStrip({
             })}
           </div>
           <div className="mt-3 flex items-center gap-2">
-            <button
+            <Button
               type="submit"
-              disabled={repeating || repeatTargets.length === 0}
-              className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+              size="sm"
+              loading={repeating}
+              disabled={repeatTargets.length === 0}
             >
               {repeating ? "Copying..." : "Repeat selected days"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setRepeatOpen(false)}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={repeating}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              onClick={() => setRepeatOpen(false)}
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -272,19 +285,17 @@ export default function SevenDayStrip({
       {feedback && (
         <div
           role="status"
-          className={`mt-3 rounded-md border px-3 py-2 text-xs font-medium ${
-            feedback.tone === "error"
-              ? "border-red-200 bg-red-50 text-red-700"
-              : feedback.tone === "warning"
-                ? "border-amber-300 bg-amber-50 text-amber-900"
-                : feedback.tone === "success"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-slate-50 text-slate-700"
+          className={`mt-3 rounded-xl border px-3 py-2 text-xs font-medium ${
+            feedback.tone === "error" || feedback.tone === "warning"
+              ? "border-coral-300 bg-coral-50 text-coral-900"
+              : feedback.tone === "success"
+                ? "border-brand-200 bg-brand-50 text-brand-800"
+                : "border-sky-200 bg-sky-50 text-ink"
           }`}
         >
           {feedback.message}
         </div>
       )}
-    </section>
+    </Card>
   );
 }
