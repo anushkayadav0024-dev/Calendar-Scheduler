@@ -39,6 +39,17 @@ export function isFutureDate(dateStr, todayStr) {
   return Boolean(dateStr && todayStr && dateStr > todayStr);
 }
 
+export function isPastDate(dateStr, todayStr) {
+  return Boolean(dateStr && todayStr && dateStr < todayStr);
+}
+
+export function getRollingWeekDates(startDateStr) {
+  const start = DateTime.fromISO(startDateStr);
+  return Array.from({ length: 7 }, (_, i) =>
+    start.plus({ days: i }).toFormat("yyyy-MM-dd")
+  );
+}
+
 // Formats raw minutes as readable hours (e.g. 150 -> "2h 30m", 60 -> "1h", 45 -> "45m", 0 -> "0h")
 export function formatDuration(totalMinutes) {
   const mins = Math.max(0, Math.round(Number(totalMinutes) || 0));
@@ -76,7 +87,10 @@ export function formatRangeLabel(dates, view) {
   if (first.year !== last.year) {
     return `${first.toFormat("LLL d, yyyy")} – ${last.toFormat("LLL d, yyyy")}`;
   }
-  return `${first.toFormat("LLL d")} – ${last.toFormat("LLL d, yyyy")}`;
+  if (first.month !== last.month) {
+    return `${first.toFormat("LLL d")} – ${last.toFormat("LLL d, yyyy")}`;
+  }
+  return `${first.toFormat("LLL d")} – ${last.toFormat("d, yyyy")}`;
 }
 
 export function formatDayHeader(dateStr) {

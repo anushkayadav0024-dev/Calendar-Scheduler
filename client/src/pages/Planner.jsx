@@ -16,9 +16,11 @@ import { parseApiError } from "../utils/errors";
 import {
   addDays,
   formatRangeLabel,
+  getRollingWeekDates,
   getTodayStr,
   getWeekDates,
   isFutureDate,
+  isPastDate,
   layoutDayTasks,
   timeToMinutes,
 } from "../utils/time";
@@ -27,7 +29,7 @@ function getDefaultView() {
   if (typeof window !== "undefined" && window.innerWidth < 768) {
     return "day";
   }
-  return "week";
+  return "rolling";
 }
 
 export default function PlannerPage() {
@@ -38,7 +40,9 @@ export default function PlannerPage() {
   const queryDate = searchParams.get("date");
   const queryView = searchParams.get("view");
   const [view, setView] = useState(() =>
-    queryView === "day" || queryView === "week" ? queryView : getDefaultView()
+    queryView === "day" || queryView === "week" || queryView === "rolling"
+      ? queryView
+      : getDefaultView()
   );
   const [anchorDate, setAnchorDate] = useState(() =>
     queryDate && /^\d{4}-\d{2}-\d{2}$/.test(queryDate) ? queryDate : todayStr
@@ -53,6 +57,9 @@ export default function PlannerPage() {
   const [loadedRangeKey, setLoadedRangeKey] = useState("");
   const [error, setError] = useState("");
   const [togglingId, setTogglingId] = useState(null);
+
+  const [highlightedDate, setHighlightedDate] = useState(null);
+  const highlightTimerRef = useRef(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
@@ -70,11 +77,14 @@ export default function PlannerPage() {
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
     };
   }, []);
 
   const visibleDates = useMemo(() => {
-    return view === "week" ? getWeekDates(anchorDate) : [anchorDate];
+    if (view === "rolling") return getRollingWeekDates(anchorDate);
+    if (view === "week") return getWeekDates(anchorDate);
+    return [anchorDate];
   }, [view, anchorDate]);
 
   const rangeFrom = visibleDates[0];
@@ -89,26 +99,30 @@ export default function PlannerPage() {
       setTasks(items);
       setLoadedRangeKey(`${rangeFrom}:${rangeTo}`);
     } catch (err) {
-      setError(parseApiError(err, "Failed to load tasks.").message);
+      const msg = parseApiError(err, "Failed to load tasks.").message;
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
-  }, [rangeFrom, rangeTo]);
+  }, [rangeFrom, rangeTo, showToast]);
+
+  const overviewDate = view === "rolling" ? anchorDate : todayStr;
 
   const fetchOverview = useCallback(async () => {
     setOverviewLoading(true);
     setOverviewError("");
     try {
-      const data = await getPlannerOverviewApi(todayStr);
+      const data = await getPlannerOverviewApi(overviewDate);
       setOverview(data);
     } catch (err) {
-      setOverviewError(
-        parseApiError(err, "Failed to load 7-day plan.").message
-      );
+      const msg = parseApiError(err, "Failed to load 7-day plan.").message;
+      setOverviewError(msg);
+      showToast(msg, "error");
     } finally {
       setOverviewLoading(false);
     }
-  }, [todayStr]);
+  }, [overviewDate, showToast]);
 
   const refreshAll = useCallback(async () => {
     await Promise.all([fetchTasks(), fetchOverview()]);
@@ -165,11 +179,11 @@ export default function PlannerPage() {
   }, [tasks]);
 
   function handlePrev() {
-    setAnchorDate((prev) => addDays(prev, view === "week" ? -7 : -1));
+    setAnchorDate((prev) => addDays(prev, view === "day" ? -1 : -7));
   }
 
   function handleNext() {
-    setAnchorDate((prev) => addDays(prev, view === "week" ? 7 : 1));
+    setAnchorDate((prev) => addDays(prev, view === "day" ? 1 : 7));
   }
 
   function handleToday() {
@@ -177,13 +191,33 @@ export default function PlannerPage() {
   }
 
   function openNewTaskModal(defaults = {}) {
+    const requestedDate = defaults.date || anchorDate;
+    const safeDate = isPastDate(requestedDate, todayStr)
+      ? todayStr
+      : requestedDate;
     setEditingTask(null);
     setModalInitialValues({
-      date: defaults.date || anchorDate,
+      date: safeDate,
       startTime: defaults.startTime || "09:00",
       endTime: defaults.endTime || "10:00",
     });
     setModalOpen(true);
+  }
+
+  function handleSelectStripDay(date) {
+    if (view === "rolling") {
+      setHighlightedDate(date);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = setTimeout(
+        () => setHighlightedDate(null),
+        1400
+      );
+      return;
+    }
+    setAnchorDate(date);
+    if (view === "week") {
+      setView("day");
+    }
   }
 
   function openEditTaskModal(task) {
@@ -228,7 +262,9 @@ export default function PlannerPage() {
       await updateTaskApi(task.id, { status: nextStatus });
       await refreshAll();
     } catch (err) {
-      setError(parseApiError(err, "Failed to update task status.").message);
+      const msg = parseApiError(err, "Failed to update task status.").message;
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setTogglingId(null);
     }
@@ -240,6 +276,7 @@ export default function PlannerPage() {
       todayStr={todayStr}
       timezone={timezone}
       scrollKey={`${view}:${rangeKey}`}
+      highlightedDate={highlightedDate}
       earliestTaskMin={earliestTaskMin}
       readyToScroll={loadedRangeKey === rangeKey}
       onEmptySlotClick={openNewTaskModal}
@@ -272,14 +309,16 @@ export default function PlannerPage() {
         error={overviewError}
         selectedDate={view === "day" ? anchorDate : null}
         todayStr={todayStr}
-        onSelectDay={(date) => {
-          setAnchorDate(date);
-          setView("day");
-        }}
+        onSelectDay={handleSelectStripDay}
         onPlanDay={(date) => {
-          setAnchorDate(date);
-          setView("day");
-          openNewTaskModal({ date });
+          const safeDate = isPastDate(date, todayStr) ? todayStr : date;
+          if (view === "week") {
+            setAnchorDate(safeDate);
+            setView("day");
+          } else if (view === "day") {
+            setAnchorDate(safeDate);
+          }
+          openNewTaskModal({ date: safeDate });
         }}
         onRetry={fetchOverview}
         onAfterRepeat={refreshAll}
@@ -303,7 +342,7 @@ export default function PlannerPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-4 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900"
+          className="flex items-center justify-between gap-4 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
         >
           <span>{error}</span>
           <Button variant="dangerOutline" size="sm" onClick={fetchTasks}>
@@ -313,7 +352,7 @@ export default function PlannerPage() {
       )}
 
       {loading && tasks.length === 0 ? (
-        <div className="space-y-3 rounded-2xl border border-sky-200 bg-white/90 p-6 shadow-(--shadow-soft)">
+        <div className="space-y-3 rounded-2xl border border-sky-200 bg-white/90 p-6 shadow-(--shadow-soft) dark:border-[#4A2E3A] dark:bg-[#28171E] dark:shadow-none">
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-[420px] w-full rounded-xl" />
         </div>
@@ -323,6 +362,7 @@ export default function PlannerPage() {
           <DaySidebar
             key={anchorDate}
             date={anchorDate}
+            todayStr={todayStr}
             isFuture={isFutureDate(anchorDate, todayStr)}
             tasks={tasksByDate.get(anchorDate) || []}
             onTaskClick={openEditTaskModal}

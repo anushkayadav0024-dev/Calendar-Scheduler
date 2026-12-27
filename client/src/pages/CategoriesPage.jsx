@@ -130,14 +130,14 @@ export default function CategoriesPage() {
       />
 
       <Card solid className="p-6">
-        <h2 className="font-display text-base font-semibold text-ink-strong">
+        <h2 className="font-display text-base font-semibold text-ink-strong dark:text-[#F7EEE5]">
           {editingId ? "Edit category" : "New category"}
         </h2>
 
         {formError && (
           <div
             role="alert"
-            className="mt-3 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2 text-sm text-coral-900"
+            className="mt-3 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2 text-sm text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
           >
             {formError}
           </div>
@@ -176,7 +176,7 @@ export default function CategoriesPage() {
           </div>
 
           <div>
-            <p className="text-sm font-medium text-ink">Color</p>
+            <p className="text-sm font-medium text-ink dark:text-[#F7EEE5]">Color</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {PALETTE_SWATCHES.map((swatch) => {
                 const selected =
@@ -193,8 +193,8 @@ export default function CategoriesPage() {
                     }}
                     className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition hover:scale-110 ${
                       selected
-                        ? "border-ink-strong ring-2 ring-brand-500 ring-offset-2"
-                        : "border-black/10"
+                        ? "border-ink-strong ring-2 ring-brand-500 ring-offset-2 dark:border-[#F7EEE5] dark:ring-[#DDAEAD] dark:ring-offset-[#28171E]"
+                        : "border-black/10 dark:border-white/20"
                     }`}
                     style={{ backgroundColor: swatch.hex }}
                   >
@@ -212,7 +212,7 @@ export default function CategoriesPage() {
               })}
 
               <label
-                className="ml-2 flex cursor-pointer items-center gap-2 rounded-xl border border-sky-300 bg-white px-2.5 py-1 text-xs font-medium text-ink hover:bg-sky-50"
+                className="ml-2 flex cursor-pointer items-center gap-2 rounded-xl border border-sky-300 bg-white px-2.5 py-1 text-xs font-medium text-ink hover:bg-sky-50 dark:border-[#916878] dark:bg-[#33202A] dark:text-[#F7EEE5] dark:hover:border-[#DDAEAD]"
                 title="Pick a custom color"
               >
                 <input
@@ -229,7 +229,7 @@ export default function CategoriesPage() {
               </label>
             </div>
             {fieldErrors.color && (
-              <p className="mt-1 text-xs font-medium text-coral-700">
+              <p className="mt-1 text-xs font-medium text-coral-700 dark:text-[#FF7B7B]">
                 {fieldErrors.color}
               </p>
             )}
@@ -240,7 +240,7 @@ export default function CategoriesPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-4 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900"
+          className="flex items-center justify-between gap-4 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
         >
           <span>{error}</span>
           <Button variant="dangerOutline" size="sm" onClick={loadCategories}>
@@ -268,28 +268,28 @@ export default function CategoriesPage() {
           {categories.map((category) => (
             <Card
               key={category.id}
-              className="flex flex-col justify-between p-5 transition hover:-translate-y-0.5 hover:shadow-(--shadow-lift)"
+              className="flex flex-col justify-between p-5 transition hover:-translate-y-0.5 hover:shadow-(--shadow-lift) dark:hover:bg-[#33202A] dark:hover:shadow-none"
             >
               <div className="flex items-center gap-3">
                 <span
-                  className="h-5 w-5 shrink-0 rounded-full border border-black/10 shadow-xs"
+                  className="h-5 w-5 shrink-0 rounded-full border border-black/10 shadow-xs dark:border-white/20"
                   style={{ backgroundColor: category.color }}
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <h3 className="truncate font-display text-base font-semibold text-ink-strong">
+                  <h3 className="truncate font-display text-base font-semibold text-ink-strong dark:text-[#F7EEE5]">
                     {category.name}
                   </h3>
-                  <p className="font-mono text-xs text-muted">
+                  <p className="font-mono text-xs text-muted dark:text-[#C9A8AA]">
                     {category.color}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4 border-t border-sky-100 pt-3">
+              <div className="mt-4 border-t border-sky-100 pt-3 dark:border-[#4A2E3A]/65">
                 {confirmDeleteId === category.id ? (
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-coral-900">
+                    <span className="text-xs font-medium text-coral-900 dark:text-[#FF9E9E]">
                       Delete?
                     </span>
                     <div className="flex gap-2">

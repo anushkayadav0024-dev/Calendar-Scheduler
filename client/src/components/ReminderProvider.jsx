@@ -234,21 +234,21 @@ export default function ReminderProvider({ children }) {
             return (
               <div
                 key={key}
-                className="toast-in rounded-2xl border border-sky-200 bg-white/95 p-4 shadow-(--shadow-lift) backdrop-blur-md"
+                className="toast-in rounded-2xl border border-sky-200 bg-white/95 p-4 shadow-(--shadow-lift) backdrop-blur-md dark:border-[#4A2E3A] dark:bg-[#33202A] dark:shadow-none"
                 style={{
                   borderLeftWidth: "4px",
-                  borderLeftColor: reminder.color || "#09A1A1",
+                  borderLeftColor: reminder.color || "#A65F70",
                 }}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-700">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-700 dark:text-[#DDAEAD]">
                       Reminder
                     </p>
-                    <p className="mt-0.5 truncate font-display text-sm font-semibold text-ink-strong">
+                    <p className="mt-0.5 truncate font-display text-sm font-semibold text-ink-strong dark:text-[#F7EEE5]">
                       Time to start: {reminder.title}
                     </p>
-                    <p className="text-xs tabular-nums text-muted">
+                    <p className="text-xs tabular-nums text-muted dark:text-[#C9A8AA]">
                       {reminder.startTime}–{reminder.endTime}
                       {reminder.categoryName ? ` · ${reminder.categoryName}` : ""}
                     </p>
@@ -259,7 +259,7 @@ export default function ReminderProvider({ children }) {
                     onClick={toggleMute}
                     aria-label={muted ? "Unmute reminder beep" : "Mute reminder beep"}
                     title={muted ? "Unmute reminder beep" : "Mute reminder beep"}
-                    className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-sky-100 hover:text-ink-strong"
+                    className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-sky-100 hover:text-ink-strong dark:text-[#DDAEAD] dark:hover:bg-[#4A2E3A] dark:hover:text-[#F7EEE5]"
                   >
                     {muted ? (
                       <BellOffIcon className="h-4 w-4" />

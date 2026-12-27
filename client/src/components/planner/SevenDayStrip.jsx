@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { repeatDayApi } from "../../api/planner";
 import { parseApiError } from "../../utils/errors";
-import { addDays } from "../../utils/time";
+import { addDays, isPastDate } from "../../utils/time";
 import { Badge, Button, Card, ProgressBar, Skeleton } from "../ui";
 import { PlusIcon, RepeatIcon } from "../ui/Icons";
 
@@ -38,8 +38,10 @@ export default function SevenDayStrip({
   const inFlightRef = useRef(false);
 
   const sourceDate = selectedDate || todayStr;
+  // Repeat target dates must be today or later (never past days)
+  const repeatBase = sourceDate < todayStr ? todayStr : sourceDate;
   const nextDays = Array.from({ length: 7 }, (_, i) =>
-    addDays(sourceDate, i + 1)
+    addDays(repeatBase, i + (sourceDate < todayStr ? 0 : 1))
   );
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export default function SevenDayStrip({
     return (
       <div
         role="alert"
-        className="flex items-center justify-between gap-3 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
       >
         <span>{error}</span>
         {onRetry && (
@@ -79,6 +81,12 @@ export default function SevenDayStrip({
 
   const { days, nextEmptyDay } = overview;
   const plannedCount = days.filter((d) => !d.isEmpty).length;
+  const safePlanDate =
+    nextEmptyDay && !isPastDate(nextEmptyDay, todayStr)
+      ? nextEmptyDay
+      : !isPastDate(sourceDate, todayStr)
+        ? sourceDate
+        : todayStr;
 
   function toggleTarget(date) {
     setRepeatTargets((prev) =>
@@ -142,21 +150,20 @@ export default function SevenDayStrip({
     <Card className="p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-ink-strong">
+          <p className="text-sm font-semibold text-ink-strong dark:text-[#F7EEE5]">
             {plannedCount} of 7 days planned.{" "}
-            <span className="font-normal text-muted">
-              {nextEmptyDay
+            <span className="font-normal text-muted dark:text-[#C9A8AA]">
+              {nextEmptyDay && !isPastDate(nextEmptyDay, todayStr)
                 ? `Plan ${formatFullWeekday(nextEmptyDay)} to keep your week full.`
-                : "Your entire week is planned!"}
+                : plannedCount < 7
+                  ? "Plan an upcoming day to keep your week full."
+                  : "Your entire week is planned!"}
             </span>
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            onClick={() => onPlanDay?.(nextEmptyDay || sourceDate)}
-          >
+          <Button size="sm" onClick={() => onPlanDay?.(safePlanDate)}>
             <PlusIcon className="h-3.5 w-3.5" />
             Plan this day
           </Button>
@@ -179,6 +186,7 @@ export default function SevenDayStrip({
         {days.map((day) => {
           const isSelected = day.date === selectedDate;
           const isToday = day.date === todayStr;
+          const isPast = isPastDate(day.date, todayStr);
           const pct =
             day.taskCount > 0
               ? Math.round((day.doneCount / day.taskCount) * 100)
@@ -189,16 +197,18 @@ export default function SevenDayStrip({
               key={day.date}
               type="button"
               onClick={() => onSelectDay?.(day.date)}
-              className={`group flex cursor-pointer flex-col justify-between rounded-xl border p-2.5 text-left transition duration-150 hover:-translate-y-0.5 hover:shadow-sm ${
-                isSelected
-                  ? "border-brand-600 bg-brand-50/70 ring-1 ring-brand-500"
-                  : day.isEmpty
-                    ? "border-dashed border-peach-400 bg-peach-50/60 hover:bg-peach-100/70"
-                    : "border-sky-200 bg-white/90 hover:border-steel-500"
+              className={`group flex cursor-pointer flex-col justify-between rounded-xl border p-2.5 text-left transition duration-150 hover:-translate-y-0.5 hover:shadow-sm dark:hover:shadow-none ${
+                isPast
+                  ? "past-day-hatch border-sky-200/80 bg-sky-50/60 opacity-75 dark:border-[#4A2E3A] dark:bg-[#1E1217]"
+                  : isSelected
+                    ? "border-brand-600 bg-brand-50/70 ring-1 ring-brand-500 dark:border-[#DDAEAD] dark:bg-[#713B4B] dark:ring-[#DDAEAD]/60"
+                    : day.isEmpty
+                      ? "border-dashed border-peach-400 bg-peach-50/60 hover:bg-peach-100/70 dark:border-[#DDAEAD]/35 dark:bg-[#28171E]/60 dark:hover:bg-[#33202A]"
+                      : "border-sky-200 bg-white/90 hover:border-steel-500 dark:border-[#4A2E3A] dark:bg-[#33202A] dark:hover:border-[#916878]"
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-semibold text-ink-strong">
+                <span className="text-xs font-semibold text-ink-strong dark:text-[#F7EEE5]">
                   {formatChipDate(day.date)}
                 </span>
                 {isToday && (
@@ -209,13 +219,19 @@ export default function SevenDayStrip({
               </div>
 
               {day.isEmpty ? (
-                <p className="mt-2 inline-flex items-center gap-0.5 text-[11px] font-medium text-ink">
-                  <PlusIcon className="h-3 w-3 text-steel-700" />
-                  Plan
+                <p className="mt-2 inline-flex items-center gap-0.5 text-[11px] font-medium text-ink dark:text-[#DDAEAD]">
+                  {isPast ? (
+                    "Past"
+                  ) : (
+                    <>
+                      <PlusIcon className="h-3 w-3 text-steel-700 dark:text-[#DDAEAD]" />
+                      Plan
+                    </>
+                  )}
                 </p>
               ) : (
                 <div className="mt-2 space-y-1">
-                  <p className="text-[11px] text-muted">
+                  <p className={`text-[11px] text-muted ${isSelected ? "dark:text-[#F7EEE5]/85" : "dark:text-[#C9A8AA]"}`}>
                     {day.taskCount} {day.taskCount === 1 ? "task" : "tasks"} ·{" "}
                     {formatHours(day.plannedMinutes)}
                   </p>
@@ -230,11 +246,13 @@ export default function SevenDayStrip({
       {repeatOpen && (
         <form
           onSubmit={handleRepeatSubmit}
-          className="mt-4 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5"
+          className="mt-4 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 dark:border-[#4A2E3A] dark:bg-[#33202A]"
         >
-          <p className="text-xs font-medium text-ink">
+          <p className="text-xs font-medium text-ink dark:text-[#C9A8AA]">
             Copy tasks from{" "}
-            <span className="font-semibold text-ink-strong">{sourceDate}</span>{" "}
+            <span className="font-semibold text-ink-strong dark:text-[#F7EEE5]">
+              {sourceDate}
+            </span>{" "}
             onto:
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -245,8 +263,8 @@ export default function SevenDayStrip({
                   key={date}
                   className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                     checked
-                      ? "border-brand-600 bg-brand-50 text-brand-800"
-                      : "border-sky-300 bg-white text-ink hover:bg-sky-50"
+                      ? "border-brand-600 bg-brand-50 text-brand-800 dark:border-[#DDAEAD] dark:bg-[#713B4B] dark:text-[#F7EEE5]"
+                      : "border-sky-300 bg-white text-ink hover:bg-sky-50 dark:border-[#916878] dark:bg-[#28171E] dark:text-[#C9A8AA] dark:hover:bg-[#3E2733] dark:hover:text-[#F7EEE5]"
                   }`}
                 >
                   <input
@@ -254,7 +272,7 @@ export default function SevenDayStrip({
                     checked={checked}
                     disabled={repeating}
                     onChange={() => toggleTarget(date)}
-                    className="h-3.5 w-3.5 rounded border-sky-300 text-brand-600"
+                    className="h-3.5 w-3.5 rounded border-sky-300 text-brand-600 accent-[#09A1A1] dark:accent-[#A65F70]"
                   />
                   {formatChipDate(date)}
                 </label>
@@ -286,11 +304,13 @@ export default function SevenDayStrip({
         <div
           role="status"
           className={`mt-3 rounded-xl border px-3 py-2 text-xs font-medium ${
-            feedback.tone === "error" || feedback.tone === "warning"
-              ? "border-coral-300 bg-coral-50 text-coral-900"
-              : feedback.tone === "success"
-                ? "border-brand-200 bg-brand-50 text-brand-800"
-                : "border-sky-200 bg-sky-50 text-ink"
+            feedback.tone === "error"
+              ? "border-coral-300 bg-coral-50 text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
+              : feedback.tone === "warning"
+                ? "border-coral-300 bg-coral-50 text-coral-900 dark:border-[#7A5432] dark:bg-[#3B281B] dark:text-[#FBE0BA]"
+                : feedback.tone === "success"
+                  ? "border-brand-200 bg-brand-50 text-brand-800 dark:border-[#35695F] dark:bg-[#1B3330] dark:text-[#B8EFE2]"
+                  : "border-sky-200 bg-sky-50 text-ink dark:border-[#4A2E3A] dark:bg-[#33202A] dark:text-[#F7EEE5]"
           }`}
         >
           {feedback.message}

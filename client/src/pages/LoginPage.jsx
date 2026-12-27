@@ -47,15 +47,17 @@ export default function LoginPage() {
   return (
     <AuthSplitLayout>
       <Card solid className="p-7 sm:p-8">
-        <h2 className="text-2xl font-semibold text-ink-strong">Welcome back</h2>
-        <p className="mt-1 text-sm text-muted">
+        <h2 className="text-2xl font-semibold text-ink-strong dark:text-[#F7EEE5]">
+          Welcome back
+        </h2>
+        <p className="mt-1 text-sm text-muted dark:text-[#C9A8AA]">
           Sign in to pick up where your study week left off.
         </p>
 
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2.5 text-sm text-coral-900"
+            className="mt-4 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2.5 text-sm text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
           >
             {error}
           </div>
@@ -92,7 +94,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute top-[34px] right-2.5 rounded-lg p-1 text-muted transition hover:bg-sky-100 hover:text-ink-strong"
+              className="absolute top-[34px] right-2.5 rounded-lg p-1 text-muted transition hover:bg-sky-100 hover:text-ink-strong dark:text-[#DDAEAD] dark:hover:bg-[#4A2E3A] dark:hover:text-[#F7EEE5]"
             >
               {showPassword ? (
                 <EyeOffIcon className="h-4 w-4" />
@@ -112,11 +114,11 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-muted">
+        <p className="mt-6 text-center text-sm text-muted dark:text-[#C9A8AA]">
           New here?{" "}
           <Link
             to="/register"
-            className="font-medium text-steel-700 underline decoration-steel-300 underline-offset-2 hover:text-ink-strong"
+            className="font-medium text-steel-700 underline decoration-steel-300 underline-offset-2 hover:text-ink-strong dark:text-[#DDAEAD] dark:decoration-[#DDAEAD]/50 dark:hover:text-[#F7EEE5]"
           >
             Create your account
           </Link>

@@ -7,6 +7,7 @@ import { CheckIcon, RepeatIcon } from "../ui/Icons";
 
 export default function DaySidebar({
   date,
+  todayStr,
   isFuture,
   tasks,
   onTaskClick,
@@ -15,7 +16,10 @@ export default function DaySidebar({
   onActionComplete,
 }) {
   const tomorrow = addDays(date, 1);
-  const [copyDate, setCopyDate] = useState(tomorrow);
+  const moveTarget = todayStr && tomorrow < todayStr ? todayStr : tomorrow;
+  const moveLabel =
+    moveTarget === todayStr ? "Move unfinished to today" : "Move unfinished to tomorrow";
+  const [copyDate, setCopyDate] = useState(moveTarget);
   const [busyAction, setBusyAction] = useState("");
   const [feedback, setFeedback] = useState(null);
   const inFlightRef = useRef(false);
@@ -30,7 +34,7 @@ export default function DaySidebar({
     try {
       const result = await moveUnfinishedApi({
         fromDate: date,
-        toDate: tomorrow,
+        toDate: moveTarget,
       });
       const movedCount = result.moved ?? result.movedTasks.length;
       const skippedCount = result.skipped ?? 0;
@@ -44,7 +48,7 @@ export default function DaySidebar({
           parts.push(
             `Moved ${movedCount} unfinished ${
               movedCount === 1 ? "task" : "tasks"
-            } to ${tomorrow}`
+            } to ${moveTarget}`
           );
         }
         if (skippedCount > 0) {
@@ -136,36 +140,38 @@ export default function DaySidebar({
   }
 
   const feedbackStyle =
-    feedback?.tone === "error" || feedback?.tone === "warning"
-      ? "border-coral-300 bg-coral-50 text-coral-900"
-      : feedback?.tone === "success"
-        ? "border-brand-200 bg-brand-50 text-brand-800"
-        : "border-sky-200 bg-sky-50 text-ink";
+    feedback?.tone === "error"
+      ? "border-coral-300 bg-coral-50 text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
+      : feedback?.tone === "warning"
+        ? "border-coral-300 bg-coral-50 text-coral-900 dark:border-[#7A5432] dark:bg-[#3B281B] dark:text-[#FBE0BA]"
+        : feedback?.tone === "success"
+          ? "border-brand-200 bg-brand-50 text-brand-800 dark:border-[#35695F] dark:bg-[#1B3330] dark:text-[#B8EFE2]"
+          : "border-sky-200 bg-sky-50 text-ink dark:border-[#4A2E3A] dark:bg-[#33202A] dark:text-[#F7EEE5]";
 
   return (
     <Card solid className="space-y-4 p-5">
       <div>
-        <h2 className="font-display text-base font-semibold text-ink-strong">
+        <h2 className="font-display text-base font-semibold text-ink-strong dark:text-[#F7EEE5]">
           Tasks for {date}
         </h2>
-        <p className="mt-0.5 text-xs text-muted">
+        <p className="mt-0.5 text-xs text-muted dark:text-[#C9A8AA]">
           {tasks.length} total · {pendingCount} pending
         </p>
       </div>
 
       {tasks.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-sky-300 bg-sky-50/50 px-3 py-6 text-center text-sm text-muted">
+        <p className="rounded-xl border border-dashed border-sky-300 bg-sky-50/50 px-3 py-6 text-center text-sm text-muted dark:border-[#DDAEAD]/35 dark:bg-[#33202A]/50 dark:text-[#C9A8AA]">
           No tasks scheduled for this day.
         </p>
       ) : (
-        <ul className="divide-y divide-sky-100 overflow-hidden rounded-xl border border-sky-200 bg-white">
+        <ul className="divide-y divide-sky-100 overflow-hidden rounded-xl border border-sky-200 bg-white dark:divide-[#4A2E3A]/55 dark:border-[#4A2E3A] dark:bg-[#28171E]">
           {tasks.map((task) => {
             const isDone = task.status === "DONE";
             const isSkipped = task.status === "SKIPPED";
             return (
               <li
                 key={task.id}
-                className={`flex items-start gap-2.5 px-3 py-2.5 transition hover:bg-sky-50/70 ${
+                className={`flex items-start gap-2.5 px-3 py-2.5 transition hover:bg-sky-50/70 dark:hover:bg-[#33202A] ${
                   isDone || isSkipped ? "opacity-65" : ""
                 }`}
               >
@@ -188,10 +194,10 @@ export default function DaySidebar({
                   }
                   className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border transition ${
                     isFuture
-                      ? "cursor-not-allowed border-sky-300 bg-sky-50 text-transparent opacity-60"
+                      ? "cursor-not-allowed border-sky-300 bg-sky-50 text-transparent opacity-60 dark:border-[#5D3F4C] dark:bg-[#28171E]"
                       : isDone
-                        ? "check-pop border-brand-600 bg-brand-600 text-white"
-                        : "cursor-pointer border-steel-500/70 bg-white text-transparent hover:border-brand-600"
+                        ? "check-pop border-brand-600 bg-brand-600 text-white dark:border-[#6FCDB8] dark:bg-[#6FCDB8] dark:text-[#1E1217]"
+                        : "cursor-pointer border-steel-500/70 bg-white text-transparent hover:border-brand-600 dark:border-[#916878] dark:bg-[#33202A] dark:hover:border-[#6FCDB8]"
                   }`}
                 >
                   <CheckIcon className="h-2.5 w-2.5" />
@@ -203,27 +209,29 @@ export default function DaySidebar({
                 >
                   <div className="flex items-center gap-1.5">
                     <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10 dark:border-white/20"
                       style={{
-                        backgroundColor: task.category?.color || "#09A1A1",
+                        backgroundColor: task.category?.color || "#A65F70",
                       }}
                       aria-hidden="true"
                     />
                     <span
-                      className={`flex min-w-0 items-center gap-1 truncate text-sm font-medium text-ink-strong ${
-                        isDone ? "line-through decoration-muted/70" : ""
+                      className={`flex min-w-0 items-center gap-1 truncate text-sm font-medium ${
+                        isDone
+                          ? "text-ink-strong line-through decoration-muted/70 dark:text-[#C9A8AA] dark:decoration-[#C9A8AA]/80"
+                          : "text-ink-strong dark:text-[#F7EEE5]"
                       }`}
                     >
                       {task.recurrenceId && (
                         <RepeatIcon
-                          className="h-3 w-3 shrink-0 text-brand-700"
+                          className="h-3 w-3 shrink-0 text-brand-700 dark:text-[#DDAEAD]"
                           aria-label="Recurring task"
                         />
                       )}
                       <span className="truncate">{task.title}</span>
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs tabular-nums text-muted">
+                  <p className="mt-0.5 text-xs tabular-nums text-muted dark:text-[#C9A8AA]">
                     {task.startTime}–{task.endTime}
                     {task.category ? ` · ${task.category.name}` : ""}
                     {isSkipped ? " · Skipped" : isDone ? " · Done" : ""}
@@ -253,7 +261,7 @@ export default function DaySidebar({
         </div>
       )}
 
-      <div className="space-y-3 border-t border-sky-100 pt-4">
+      <div className="space-y-3 border-t border-sky-100 pt-4 dark:border-[#4A2E3A]/65">
         <Button
           variant="peach"
           className="w-full"
@@ -261,15 +269,13 @@ export default function DaySidebar({
           disabled={Boolean(busyAction)}
           onClick={handleMoveUnfinished}
         >
-          {busyAction === "move"
-            ? "Moving..."
-            : "Move unfinished to tomorrow"}
+          {busyAction === "move" ? "Moving..." : moveLabel}
         </Button>
 
         <form onSubmit={handleCopyDay} className="space-y-2">
           <label
             htmlFor="copy-day-date"
-            className="block text-xs font-medium text-muted"
+            className="block text-xs font-medium text-muted dark:text-[#C9A8AA]"
           >
             Copy this day to...
           </label>
@@ -278,9 +284,10 @@ export default function DaySidebar({
               id="copy-day-date"
               type="date"
               required
+              min={todayStr || undefined}
               value={copyDate}
               onChange={(e) => setCopyDate(e.target.value)}
-              className="min-w-0 flex-1 rounded-xl border border-sky-300 bg-white px-2.5 py-1.5 text-sm text-ink-strong focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none"
+              className="min-w-0 flex-1 rounded-xl border border-sky-300 bg-white px-2.5 py-1.5 text-sm text-ink-strong focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none dark:border-[#916878] dark:bg-[#33202A] dark:text-[#F7EEE5] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30"
             />
             <Button
               type="submit"

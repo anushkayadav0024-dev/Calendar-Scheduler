@@ -137,10 +137,10 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center justify-between gap-6">
           <div className="min-w-0 flex-1">
             <Badge tone="peach">{todayLabel}</Badge>
-            <h1 className="mt-2.5 text-2xl font-semibold text-ink-strong sm:text-3xl">
+            <h1 className="mt-2.5 text-2xl font-semibold text-ink-strong sm:text-3xl dark:text-[#F7EEE5]">
               {getGreeting(timezone)}, {user?.name?.split(" ")[0] || "there"}
             </h1>
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-1 text-sm text-muted dark:text-[#C9A8AA]">
               {totalCount === 0
                 ? "Your day is open. Add a study block to get moving."
                 : `${doneCount} of ${totalCount} ${
@@ -162,7 +162,7 @@ export default function DashboardPage() {
 
           <div className="flex flex-col items-center">
             <ProgressRing value={progressPct} size={104} stroke={10} />
-            <span className="mt-2 text-xs font-medium text-muted">
+            <span className="mt-2 text-xs font-medium text-muted dark:text-[#C9A8AA]">
               Today&apos;s goal
             </span>
           </div>
@@ -172,15 +172,15 @@ export default function DashboardPage() {
       {/* Highlighted Next Up + This Week */}
       <div className="grid gap-4 md:grid-cols-2">
         {nextUpTask ? (
-          <Card className="border-peach-300 bg-peach-50/85 p-5 transition hover:-translate-y-0.5 hover:shadow-(--shadow-lift)">
+          <Card className="border-peach-300 bg-peach-50/85 p-5 transition hover:-translate-y-0.5 hover:shadow-(--shadow-lift) dark:border-[#7A5432] dark:bg-[#3B281B]/75 dark:hover:bg-[#463022] dark:hover:shadow-none">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <Badge tone="peach">Next up</Badge>
-                <h2 className="mt-2 truncate font-display text-lg font-semibold text-ink-strong">
+                <h2 className="mt-2 truncate font-display text-lg font-semibold text-ink-strong dark:text-[#F7EEE5]">
                   {nextUpTask.title}
                 </h2>
-                <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-ink">
-                  <ClockIcon className="h-3.5 w-3.5 text-steel-700" />
+                <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-ink dark:text-[#FBE0BA]">
+                  <ClockIcon className="h-3.5 w-3.5 text-steel-700 dark:text-[#F2B66D]" />
                   {nextUpTask.startTime}–{nextUpTask.endTime} ·{" "}
                   {formatCountdown(nextUpTask, nowMinutes)}
                 </p>
@@ -199,10 +199,10 @@ export default function DashboardPage() {
           <Card className="flex items-center justify-between gap-3 p-5">
             <div>
               <Badge tone="brand">All clear</Badge>
-              <p className="mt-2 font-display text-base font-semibold text-ink-strong">
+              <p className="mt-2 font-display text-base font-semibold text-ink-strong dark:text-[#F7EEE5]">
                 No pending tasks left today
               </p>
-              <p className="text-xs text-muted">
+              <p className="text-xs text-muted dark:text-[#C9A8AA]">
                 Plan tomorrow or enjoy your break.
               </p>
             </div>
@@ -211,21 +211,21 @@ export default function DashboardPage() {
 
         {weekSummary ? (
           <Link to="/summary" className="block">
-            <Card className="flex h-full items-center justify-between gap-4 p-5 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-(--shadow-lift)">
+            <Card className="flex h-full items-center justify-between gap-4 p-5 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-(--shadow-lift) dark:hover:border-[#DDAEAD]/50 dark:hover:bg-[#33202A] dark:hover:shadow-none">
               <div>
                 <Badge tone="sky">This week</Badge>
-                <p className="mt-2 font-display text-lg font-semibold text-ink-strong">
+                <p className="mt-2 font-display text-lg font-semibold text-ink-strong dark:text-[#F7EEE5]">
                   {formatDuration(weekSummary.totals.doneMinutes)} done
                 </p>
-                <p className="text-xs text-muted">
+                <p className="text-xs text-muted dark:text-[#C9A8AA]">
                   of {formatDuration(weekSummary.totals.plannedMinutes)} planned
                 </p>
               </div>
               <div className="text-right">
-                <p className="font-display text-2xl font-bold text-brand-700">
+                <p className="font-display text-2xl font-bold text-brand-700 dark:text-[#6FCDB8]">
                   {weekSummary.totals.completionPct}%
                 </p>
-                <p className="text-xs font-medium text-steel-700">
+                <p className="text-xs font-medium text-steel-700 dark:text-[#DDAEAD]">
                   View summary →
                 </p>
               </div>
@@ -259,7 +259,7 @@ export default function DashboardPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-4 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900"
+          className="flex items-center justify-between gap-4 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
         >
           <span>{error}</span>
           <Button variant="dangerOutline" size="sm" onClick={loadDashboard}>
@@ -287,28 +287,28 @@ export default function DashboardPage() {
         />
       ) : (
         <Card solid className="overflow-hidden">
-          <div className="border-b border-sky-100 px-6 py-4">
-            <h2 className="font-display text-base font-semibold text-ink-strong">
+          <div className="border-b border-sky-100 px-6 py-4 dark:border-[#4A2E3A]/65">
+            <h2 className="font-display text-base font-semibold text-ink-strong dark:text-[#F7EEE5]">
               Today&apos;s Tasks
             </h2>
           </div>
 
-          <ul className="divide-y divide-sky-100">
+          <ul className="divide-y divide-sky-100 dark:divide-[#4A2E3A]/50">
             {tasks.map((task) => {
               const isDone = task.status === "DONE";
               const isSkipped = task.status === "SKIPPED";
               const isFuture = isFutureDate(task.date, todayStr);
               const isNextUp = nextUpTask?.id === task.id;
-              const color = task.category?.color || "#09A1A1";
+              const color = task.category?.color || "#A65F70";
 
               return (
                 <li
                   key={task.id}
                   className={`flex items-center gap-3 px-6 py-4 transition ${
                     isNextUp
-                      ? "border-l-4 border-l-brand-600 bg-brand-50/40"
-                      : "hover:bg-sky-50/60"
-                  } ${isDone || isSkipped ? "opacity-65" : ""}`}
+                      ? "border-l-4 border-l-brand-600 bg-brand-50/40 dark:border-l-[#F2B66D] dark:bg-[#F2B66D]/[0.08]"
+                      : "hover:bg-sky-50/60 dark:hover:bg-[#33202A]"
+                  } ${isDone || isSkipped ? "opacity-70" : ""}`}
                 >
                   <button
                     type="button"
@@ -328,33 +328,35 @@ export default function DashboardPage() {
                     }
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
                       isFuture
-                        ? "cursor-not-allowed border-sky-300 bg-sky-50 text-transparent opacity-55"
+                        ? "cursor-not-allowed border-sky-300 bg-sky-50 text-transparent opacity-55 dark:border-[#5D3F4C] dark:bg-[#28171E]"
                         : isDone
-                          ? "check-pop border-brand-600 bg-brand-600 text-white"
-                          : "cursor-pointer border-steel-500/70 bg-white text-transparent hover:border-brand-600"
+                          ? "check-pop border-brand-600 bg-brand-600 text-white dark:border-[#6FCDB8] dark:bg-[#6FCDB8] dark:text-[#1E1217]"
+                          : "cursor-pointer border-steel-500/70 bg-white text-transparent hover:border-brand-600 dark:border-[#916878] dark:bg-[#33202A] dark:hover:border-[#6FCDB8]"
                     }`}
                   >
                     <CheckIcon className="h-3 w-3" />
                   </button>
 
-                  <span className="w-28 shrink-0 text-xs font-medium tabular-nums text-muted">
+                  <span className="w-28 shrink-0 text-xs font-medium tabular-nums text-muted dark:text-[#C9A8AA]">
                     {task.startTime}–{task.endTime}
                   </span>
 
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10 dark:border-white/20"
                       style={{ backgroundColor: color }}
                       aria-hidden="true"
                     />
                     <span
-                      className={`flex min-w-0 items-center gap-1 truncate text-sm font-medium text-ink-strong ${
-                        isDone ? "line-through decoration-muted/70" : ""
+                      className={`flex min-w-0 items-center gap-1 truncate text-sm font-medium ${
+                        isDone
+                          ? "text-ink-strong line-through decoration-muted/70 dark:text-[#C9A8AA] dark:decoration-[#C9A8AA]/80"
+                          : "text-ink-strong dark:text-[#F7EEE5]"
                       }`}
                     >
                       {task.recurrenceId && (
                         <RepeatIcon
-                          className="h-3.5 w-3.5 shrink-0 text-brand-700"
+                          className="h-3.5 w-3.5 shrink-0 text-brand-700 dark:text-[#DDAEAD]"
                           aria-label="Recurring task"
                         />
                       )}
@@ -369,7 +371,7 @@ export default function DashboardPage() {
 
                   {isNextUp && <Badge tone="peach">Next up</Badge>}
                   {isSkipped && <Badge tone="neutral">Skipped</Badge>}
-                  {isDone && <Badge tone="brand">Done</Badge>}
+                  {isDone && <Badge tone="sage">Done</Badge>}
                 </li>
               );
             })}

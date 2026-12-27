@@ -16,6 +16,8 @@ const HOURS = Array.from(
 export default function DayColumn({
   date,
   isToday,
+  isPast = false,
+  isHighlighted = false,
   timezone,
   onEmptySlotClick,
   children,
@@ -25,30 +27,37 @@ export default function DayColumn({
 
   function handleGridClick(e) {
     if (e.target.closest("[data-task-block='true']")) return;
+    if (isPast) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const yOffset = e.clientY - rect.top;
     const { startTime, endTime } = yOffsetToSnappedTime(yOffset);
     onEmptySlotClick?.({ date, startTime, endTime });
   }
 
-  // Solid/near-solid surface: peach tint for today, subtle sky tint for weekends
-  const bgClass = isToday
-    ? "bg-peach-50/75"
-    : isWeekend
-      ? "bg-sky-50/75"
-      : "bg-white";
+  // Solid/near-solid surface: amber tint for today, faint wine tint for weekends, dimmed hatch for past
+  const bgClass = isPast
+    ? "past-day-hatch bg-sky-50/60 dark:bg-[#1E1217]"
+    : isToday
+      ? "bg-peach-50/75 dark:bg-[#F2B66D]/[0.09]"
+      : isWeekend
+        ? "bg-sky-50/75 dark:bg-[#713B4B]/[0.09]"
+        : "bg-white dark:bg-[#28171E]";
 
   return (
     <div
+      data-date={date}
       onClick={handleGridClick}
+      title={isPast ? "Past days can't be planned" : undefined}
       style={{ height: `${TOTAL_GRID_HEIGHT_PX}px` }}
-      className={`relative cursor-pointer border-l border-sky-200/70 transition-colors ${bgClass}`}
+      className={`relative border-l border-sky-200/70 transition-colors dark:border-[#4A2E3A]/65 ${
+        isPast ? "cursor-not-allowed" : "cursor-pointer"
+      } ${bgClass} ${isHighlighted ? "col-flash" : ""}`}
     >
       {HOURS.map((hour) => (
         <div
           key={hour}
           style={{ height: `${HOUR_HEIGHT_PX}px` }}
-          className="border-b border-sky-100/90"
+          className="border-b border-sky-100/90 dark:border-[#4A2E3A]/45"
         />
       ))}
 

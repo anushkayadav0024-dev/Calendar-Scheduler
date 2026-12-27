@@ -12,7 +12,7 @@ import {
   updateTaskApi,
 } from "../../api/tasks";
 import { parseApiError } from "../../utils/errors";
-import { minutesToTime, timeToMinutes } from "../../utils/time";
+import { isPastDate, minutesToTime, timeToMinutes } from "../../utils/time";
 import { Button, Input, Modal, Select, Textarea } from "../ui";
 import { RepeatIcon, SparkleIcon, TrashIcon, WarningIcon } from "../ui/Icons";
 
@@ -59,7 +59,7 @@ const STATUS_OPTIONS = [
   { value: "SKIPPED", label: "Skipped" },
 ];
 
-function CategoryDropdown({ categories, value, onChange }) {
+function CategoryDropdown({ categories, value, onChange, disabled = false }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
 
@@ -79,30 +79,35 @@ function CategoryDropdown({ categories, value, onChange }) {
     <div ref={containerRef} className="relative mt-1">
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) setOpen((prev) => !prev);
+        }}
+        className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm text-ink-strong transition focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none disabled:cursor-not-allowed disabled:opacity-65 dark:border-[#916878] dark:bg-[#28171E] dark:text-[#F7EEE5] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30 dark:disabled:text-[#9E7E82]"
       >
         <span className="flex items-center gap-2 truncate">
           {selected ? (
             <>
               <span
-                className="h-3 w-3 shrink-0 rounded-full border border-black/10"
+                className="h-3 w-3 shrink-0 rounded-full border border-black/10 dark:border-white/20"
                 style={{ backgroundColor: selected.color }}
                 aria-hidden="true"
               />
               <span>{selected.name}</span>
             </>
           ) : (
-            <span className="text-slate-500">No category</span>
+            <span className="text-muted dark:text-[#C9A8AA]">No category</span>
           )}
         </span>
-        <span className="text-xs text-slate-400">{open ? "▲" : "▼"}</span>
+        <span className="text-xs text-muted dark:text-[#C9A8AA]">
+          {open ? "▲" : "▼"}
+        </span>
       </button>
 
-      {open && (
+      {open && !disabled && (
         <ul
           role="listbox"
-          className="absolute z-40 mt-1 max-h-48 w-full overflow-y-auto rounded-md border border-slate-200 bg-white py-1 text-sm shadow-lg"
+          className="absolute z-40 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-sky-200 bg-white py-1 text-sm shadow-(--shadow-lift) dark:border-[#4A2E3A] dark:bg-[#33202A] dark:shadow-none"
         >
           <li>
             <button
@@ -111,11 +116,13 @@ function CategoryDropdown({ categories, value, onChange }) {
                 onChange("");
                 setOpen(false);
               }}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-slate-50 ${
-                !value ? "bg-indigo-50 font-medium text-indigo-700" : "text-slate-600"
+              className={`flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left hover:bg-sky-50 dark:hover:bg-[#713B4B]/50 ${
+                !value
+                  ? "bg-brand-50 font-medium text-brand-800 dark:bg-[#713B4B] dark:text-[#F7EEE5]"
+                  : "text-muted dark:text-[#C9A8AA]"
               }`}
             >
-              <span className="h-3 w-3 shrink-0 rounded-full border border-dashed border-slate-300" />
+              <span className="h-3 w-3 shrink-0 rounded-full border border-dashed border-sky-300 dark:border-[#916878]" />
               No category
             </button>
           </li>
@@ -127,14 +134,14 @@ function CategoryDropdown({ categories, value, onChange }) {
                   onChange(cat.id);
                   setOpen(false);
                 }}
-                className={`flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-indigo-50 ${
+                className={`flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left hover:bg-brand-50 dark:hover:bg-[#713B4B]/50 ${
                   value === cat.id
-                    ? "bg-indigo-50 font-medium text-indigo-700"
-                    : "text-slate-700"
+                    ? "bg-brand-50 font-medium text-brand-800 dark:bg-[#713B4B] dark:text-[#F7EEE5]"
+                    : "text-ink dark:text-[#F7EEE5]"
                 }`}
               >
                 <span
-                  className="h-3 w-3 shrink-0 rounded-full border border-black/10"
+                  className="h-3 w-3 shrink-0 rounded-full border border-black/10 dark:border-white/20"
                   style={{ backgroundColor: cat.color }}
                   aria-hidden="true"
                 />
@@ -160,6 +167,7 @@ export default function TaskModal({
 }) {
   const isEditing = Boolean(task);
   const isRecurring = Boolean(task?.recurrenceId);
+  const isEditingPast = isEditing && isPastDate(task?.date, todayStr);
 
   const [form, setForm] = useState({
     title: task?.title || "",
@@ -334,6 +342,14 @@ export default function TaskModal({
     setSubmitting(true);
 
     try {
+      // Existing past tasks only allow changing status (never rescheduling or editing details)
+      if (isEditingPast) {
+        const result = await updateTaskApi(task.id, { status: form.status });
+        await onSaved(result);
+        onClose();
+        return;
+      }
+
       // Editing an existing recurring task with scope "Delete the whole series"
       if (isEditing && isRecurring && editScope === "deleteSeries") {
         await deleteRecurrenceApi(task.recurrenceId);
@@ -440,16 +456,25 @@ export default function TaskModal({
       {error && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2.5 text-sm text-coral-900"
+          className="mb-4 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2.5 text-sm text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
         >
           {error}
         </div>
       )}
 
-      {conflicts.length > 0 && (
+      {isEditingPast && (
+        <div
+          role="note"
+          className="mb-4 rounded-xl border border-peach-300 bg-peach-50 px-3.5 py-2.5 text-sm text-ink-strong dark:border-[#7A5432] dark:bg-[#3B281B] dark:text-[#FBE0BA]"
+        >
+          Past tasks can only be marked done or skipped, or deleted.
+        </div>
+      )}
+
+      {!isEditingPast && conflicts.length > 0 && (
         <div
           role="status"
-          className="mb-4 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2.5 text-sm text-coral-900"
+          className="mb-4 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2.5 text-sm text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
         >
           <p className="flex items-center gap-1.5 font-semibold">
             <WarningIcon className="h-4 w-4 shrink-0" />
@@ -468,12 +493,13 @@ export default function TaskModal({
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          {isEditing && isRecurring && (
-            <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3">
-              <p className="text-xs font-semibold text-indigo-900">
-                ↻ Recurring task — choose what to change
+          {isEditing && isRecurring && !isEditingPast && (
+            <div className="rounded-xl border border-brand-200 bg-brand-50/70 p-3 dark:border-[#713B4B] dark:bg-[#462530]/75">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-800 dark:text-[#F7EEE5]">
+                <RepeatIcon className="h-3.5 w-3.5 dark:text-[#DDAEAD]" />
+                Recurring task — choose what to change
               </p>
-              <div className="mt-2 space-y-1.5 text-xs text-slate-800">
+              <div className="mt-2 space-y-1.5 text-xs text-ink dark:text-[#F7EEE5]">
                 <label className="flex cursor-pointer items-center gap-2">
                   <input
                     type="radio"
@@ -481,6 +507,7 @@ export default function TaskModal({
                     value="single"
                     checked={editScope === "single"}
                     onChange={() => setEditScope("single")}
+                    className="accent-[#09A1A1] dark:accent-[#A65F70]"
                   />
                   This task only
                 </label>
@@ -491,16 +518,18 @@ export default function TaskModal({
                     value="future"
                     checked={editScope === "future"}
                     onChange={() => setEditScope("future")}
+                    className="accent-[#09A1A1] dark:accent-[#A65F70]"
                   />
                   This and future tasks
                 </label>
-                <label className="flex cursor-pointer items-center gap-2 text-red-700">
+                <label className="flex cursor-pointer items-center gap-2 text-coral-700 dark:text-[#FF7B7B]">
                   <input
                     type="radio"
                     name="editScope"
                     value="deleteSeries"
                     checked={editScope === "deleteSeries"}
                     onChange={() => setEditScope("deleteSeries")}
+                    className="accent-[#C93A54] dark:accent-[#FF7B7B]"
                   />
                   Delete the whole series (keeps past &amp; done tasks)
                 </label>
@@ -511,7 +540,7 @@ export default function TaskModal({
           <div>
             <label
               htmlFor="task-title"
-              className="block text-sm font-medium text-slate-700"
+              className="block text-sm font-medium text-ink dark:text-[#F7EEE5]"
             >
               Title
             </label>
@@ -520,31 +549,35 @@ export default function TaskModal({
               name="title"
               type="text"
               required
-              autoFocus
+              autoFocus={!isEditingPast}
+              disabled={isEditingPast}
               placeholder="e.g. Solve 3 Graph problems"
               value={form.title}
               onChange={handleChange}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm text-ink-strong placeholder:text-muted-light focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none disabled:cursor-not-allowed disabled:opacity-65 dark:border-[#916878] dark:bg-[#28171E] dark:text-[#F7EEE5] dark:placeholder:text-[#9E7E82] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30 dark:disabled:text-[#9E7E82]"
             />
             {fieldErrors.title && (
-              <p className="mt-1 text-xs text-red-600">{fieldErrors.title}</p>
+              <p className="mt-1 text-xs font-medium text-coral-700 dark:text-[#FF7B7B]">
+                {fieldErrors.title}
+              </p>
             )}
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700">
+            <label className="block text-sm font-medium text-ink dark:text-[#F7EEE5]">
               Category
             </label>
             <CategoryDropdown
               categories={categories}
               value={form.categoryId}
+              disabled={isEditingPast}
               onChange={(categoryId) => {
                 setForm((prev) => ({ ...prev, categoryId }));
                 setFieldErrors((prev) => ({ ...prev, categoryId: undefined }));
               }}
             />
             {fieldErrors.categoryId && (
-              <p className="mt-1 text-xs text-red-600">
+              <p className="mt-1 text-xs font-medium text-coral-700 dark:text-[#FF7B7B]">
                 {fieldErrors.categoryId}
               </p>
             )}
@@ -554,7 +587,7 @@ export default function TaskModal({
             <div>
               <label
                 htmlFor="task-date"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-sm font-medium text-ink dark:text-[#F7EEE5]"
               >
                 Date
               </label>
@@ -563,19 +596,23 @@ export default function TaskModal({
                 name="date"
                 type="date"
                 required
+                min={isEditingPast ? undefined : todayStr || undefined}
+                disabled={isEditingPast}
                 value={form.date}
                 onChange={handleChange}
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-sky-300 bg-white px-2.5 py-2 text-sm text-ink-strong focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none disabled:cursor-not-allowed disabled:opacity-65 dark:border-[#916878] dark:bg-[#28171E] dark:text-[#F7EEE5] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30 dark:disabled:text-[#9E7E82]"
               />
               {fieldErrors.date && (
-                <p className="mt-1 text-xs text-red-600">{fieldErrors.date}</p>
+                <p className="mt-1 text-xs font-medium text-coral-700 dark:text-[#FF7B7B]">
+                  {fieldErrors.date}
+                </p>
               )}
             </div>
 
             <div>
               <label
                 htmlFor="task-start"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-sm font-medium text-ink dark:text-[#F7EEE5]"
               >
                 Start time
               </label>
@@ -584,12 +621,13 @@ export default function TaskModal({
                 name="startTime"
                 type="time"
                 required
+                disabled={isEditingPast}
                 value={form.startTime}
                 onChange={handleChange}
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-sky-300 bg-white px-2.5 py-2 text-sm text-ink-strong focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none disabled:cursor-not-allowed disabled:opacity-65 dark:border-[#916878] dark:bg-[#28171E] dark:text-[#F7EEE5] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30 dark:disabled:text-[#9E7E82]"
               />
               {fieldErrors.startTime && (
-                <p className="mt-1 text-xs text-red-600">
+                <p className="mt-1 text-xs font-medium text-coral-700 dark:text-[#FF7B7B]">
                   {fieldErrors.startTime}
                 </p>
               )}
@@ -598,7 +636,7 @@ export default function TaskModal({
             <div>
               <label
                 htmlFor="task-end"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-sm font-medium text-ink dark:text-[#F7EEE5]"
               >
                 End time
               </label>
@@ -607,77 +645,84 @@ export default function TaskModal({
                 name="endTime"
                 type="time"
                 required
+                disabled={isEditingPast}
                 value={form.endTime}
                 onChange={handleChange}
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-sky-300 bg-white px-2.5 py-2 text-sm text-ink-strong focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none disabled:cursor-not-allowed disabled:opacity-65 dark:border-[#916878] dark:bg-[#28171E] dark:text-[#F7EEE5] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30 dark:disabled:text-[#9E7E82]"
               />
               {fieldErrors.endTime && (
-                <p className="mt-1 text-xs text-red-600">
+                <p className="mt-1 text-xs font-medium text-coral-700 dark:text-[#FF7B7B]">
                   {fieldErrors.endTime}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {checkingConflicts ? (
-                <p className="text-xs text-slate-400">
-                  Checking for conflicts...
-                </p>
-              ) : (
-                <span />
-              )}
-              <button
-                type="button"
-                onClick={handleSuggestTime}
-                disabled={suggesting}
-                className="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {suggesting ? "Finding slots..." : "Suggest a time"}
-              </button>
-            </div>
-
-            {suggestError && (
-              <p className="text-xs text-red-600">{suggestError}</p>
-            )}
-
-            {suggestChecked && suggestedSlots.length === 0 && (
-              <p className="text-xs text-slate-500">
-                No free slots found in the next 7 days for this duration.
-              </p>
-            )}
-
-            {suggestedSlots.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {suggestedSlots.map((slot) => (
-                  <button
-                    key={`${slot.date}-${slot.startTime}-${slot.endTime}`}
-                    type="button"
-                    onClick={() => applySuggestedSlot(slot)}
-                    className="rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50"
-                  >
-                    {slot.date} · {slot.startTime}–{slot.endTime}
-                  </button>
-                ))}
+          {!isEditingPast && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {checkingConflicts ? (
+                  <p className="text-xs text-muted dark:text-[#C9A8AA]">
+                    Checking for conflicts...
+                  </p>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="button"
+                  onClick={handleSuggestTime}
+                  disabled={suggesting}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-800 transition hover:bg-brand-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#713B4B] dark:bg-[#462530] dark:text-[#DDAEAD] dark:hover:bg-[#713B4B] dark:hover:text-[#F7EEE5]"
+                >
+                  <SparkleIcon className="h-3.5 w-3.5" />
+                  {suggesting ? "Finding slots..." : "Suggest a time"}
+                </button>
               </div>
-            )}
-          </div>
+
+              {suggestError && (
+                <p className="text-xs font-medium text-coral-700 dark:text-[#FF7B7B]">
+                  {suggestError}
+                </p>
+              )}
+
+              {suggestChecked && suggestedSlots.length === 0 && (
+                <p className="text-xs text-muted dark:text-[#C9A8AA]">
+                  No free slots found in the next 7 days for this duration.
+                </p>
+              )}
+
+              {suggestedSlots.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {suggestedSlots.map((slot) => (
+                    <button
+                      key={`${slot.date}-${slot.startTime}-${slot.endTime}`}
+                      type="button"
+                      onClick={() => applySuggestedSlot(slot)}
+                      className="cursor-pointer rounded-full border border-brand-200 bg-white px-2.5 py-1 text-xs font-medium text-brand-800 transition hover:border-brand-600 hover:bg-brand-50 dark:border-[#916878] dark:bg-[#28171E] dark:text-[#DDAEAD] dark:hover:border-[#DDAEAD] dark:hover:bg-[#713B4B] dark:hover:text-[#F7EEE5]"
+                    >
+                      {slot.date} · {slot.startTime}–{slot.endTime}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label
                 htmlFor="task-remind"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-sm font-medium text-ink dark:text-[#F7EEE5]"
               >
                 Reminder
               </label>
               <select
                 id="task-remind"
                 name="remindBeforeMin"
+                disabled={isEditingPast}
                 value={form.remindBeforeMin}
                 onChange={handleChange}
-                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm text-ink-strong focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none disabled:cursor-not-allowed disabled:opacity-65 dark:border-[#916878] dark:bg-[#28171E] dark:text-[#F7EEE5] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30 dark:disabled:text-[#9E7E82]"
               >
                 {REMINDER_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -693,7 +738,7 @@ export default function TaskModal({
                 )}
               </select>
               {fieldErrors.remindBeforeMin && (
-                <p className="mt-1 text-xs text-red-600">
+                <p className="mt-1 text-xs font-medium text-coral-700 dark:text-[#FF7B7B]">
                   {fieldErrors.remindBeforeMin}
                 </p>
               )}
@@ -703,7 +748,7 @@ export default function TaskModal({
               <div>
                 <label
                   htmlFor="task-status"
-                  className="block text-sm font-medium text-slate-700"
+                  className="block text-sm font-medium text-ink dark:text-[#F7EEE5]"
                 >
                   Status
                 </label>
@@ -712,7 +757,7 @@ export default function TaskModal({
                   name="status"
                   value={form.status}
                   onChange={handleChange}
-                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm text-ink-strong focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none dark:border-[#916878] dark:bg-[#28171E] dark:text-[#F7EEE5] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30"
                 >
                   {STATUS_OPTIONS.map((opt) => {
                     const disableDone = opt.value === "DONE" && isFutureDate;
@@ -729,7 +774,7 @@ export default function TaskModal({
                   })}
                 </select>
                 {isFutureDate && (
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-muted dark:text-[#C9A8AA]">
                     {wasDoneMovedToFuture
                       ? "Moved to a future date — status will reset to Pending."
                       : "You can mark this done on the day."}
@@ -739,12 +784,12 @@ export default function TaskModal({
             )}
           </div>
 
-          {((!isEditing) || (isRecurring && editScope === "future")) && (
-            <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          {!isEditingPast && (!isEditing || (isRecurring && editScope === "future")) && (
+            <div className="space-y-3 rounded-xl border border-sky-200 bg-sky-50/70 p-3 dark:border-[#4A2E3A] dark:bg-[#28171E]">
               <div>
                 <label
                   htmlFor="task-repeat"
-                  className="block text-sm font-medium text-slate-700"
+                  className="block text-sm font-medium text-ink dark:text-[#F7EEE5]"
                 >
                   Repeat
                 </label>
@@ -752,7 +797,7 @@ export default function TaskModal({
                   id="task-repeat"
                   value={repeatMode}
                   onChange={(e) => setRepeatMode(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm text-ink-strong focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none dark:border-[#916878] dark:bg-[#33202A] dark:text-[#F7EEE5] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30"
                 >
                   {(isEditing
                     ? REPEAT_OPTIONS.filter((opt) => opt.value !== "none")
@@ -767,7 +812,9 @@ export default function TaskModal({
 
               {repeatMode === "custom" && (
                 <div>
-                  <p className="text-xs font-medium text-slate-600">Days</p>
+                  <p className="text-xs font-medium text-muted dark:text-[#C9A8AA]">
+                    Days
+                  </p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {ISO_DAYS.map((day) => {
                       const active = customDays.includes(day.value);
@@ -776,10 +823,10 @@ export default function TaskModal({
                           key={day.value}
                           type="button"
                           onClick={() => toggleCustomDay(day.value)}
-                          className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                          className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
                             active
-                              ? "border-indigo-600 bg-indigo-600 text-white"
-                              : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                              ? "border-brand-600 bg-brand-600 text-white dark:border-[#DDAEAD] dark:bg-[#713B4B] dark:text-[#F7EEE5]"
+                              : "border-sky-300 bg-white text-ink hover:bg-sky-50 dark:border-[#916878] dark:bg-[#33202A] dark:text-[#C9A8AA] dark:hover:bg-[#3E2733] dark:hover:text-[#F7EEE5]"
                           }`}
                         >
                           {day.label}
@@ -788,7 +835,7 @@ export default function TaskModal({
                     })}
                   </div>
                   {fieldErrors.daysOfWeek && (
-                    <p className="mt-1 text-xs text-red-600">
+                    <p className="mt-1 text-xs font-medium text-coral-700 dark:text-[#FF7B7B]">
                       {fieldErrors.daysOfWeek}
                     </p>
                   )}
@@ -800,7 +847,7 @@ export default function TaskModal({
                   <div>
                     <label
                       htmlFor="task-ends"
-                      className="block text-xs font-medium text-slate-600"
+                      className="block text-xs font-medium text-muted dark:text-[#C9A8AA]"
                     >
                       Ends
                     </label>
@@ -808,7 +855,7 @@ export default function TaskModal({
                       id="task-ends"
                       value={endsMode}
                       onChange={(e) => setEndsMode(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-sky-300 bg-white px-2.5 py-1.5 text-sm text-ink-strong focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none dark:border-[#916878] dark:bg-[#33202A] dark:text-[#F7EEE5] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30"
                     >
                       <option value="never">Never</option>
                       <option value="on">On date</option>
@@ -819,20 +866,20 @@ export default function TaskModal({
                     <div>
                       <label
                         htmlFor="task-end-date"
-                        className="block text-xs font-medium text-slate-600"
+                        className="block text-xs font-medium text-muted dark:text-[#C9A8AA]"
                       >
                         End date
                       </label>
                       <input
                         id="task-end-date"
                         type="date"
-                        min={form.date || undefined}
+                        min={form.date || todayStr || undefined}
                         value={endDate}
                         onChange={(e) => setEndDate(e.target.value)}
-                        className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                        className="mt-1 w-full rounded-xl border border-sky-300 bg-white px-2.5 py-1.5 text-sm text-ink-strong focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none dark:border-[#916878] dark:bg-[#33202A] dark:text-[#F7EEE5] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30"
                       />
                       {fieldErrors.endDate && (
-                        <p className="mt-1 text-xs text-red-600">
+                        <p className="mt-1 text-xs font-medium text-coral-700 dark:text-[#FF7B7B]">
                           {fieldErrors.endDate}
                         </p>
                       )}
@@ -846,69 +893,75 @@ export default function TaskModal({
           <div>
             <label
               htmlFor="task-notes"
-              className="block text-sm font-medium text-slate-700"
+              className="block text-sm font-medium text-ink dark:text-[#F7EEE5]"
             >
-              Notes <span className="font-normal text-slate-400">(optional)</span>
+              Notes{" "}
+              <span className="font-normal text-muted dark:text-[#C9A8AA]">
+                (optional)
+              </span>
             </label>
             <textarea
               id="task-notes"
               name="notes"
               rows={2}
+              disabled={isEditingPast}
               value={form.notes}
               onChange={handleChange}
               placeholder="Links, chapter numbers, or details..."
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm text-ink-strong placeholder:text-muted-light focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none disabled:cursor-not-allowed disabled:opacity-65 dark:border-[#916878] dark:bg-[#28171E] dark:text-[#F7EEE5] dark:placeholder:text-[#9E7E82] dark:focus:border-[#DDAEAD] dark:focus:ring-[#DDAEAD]/30 dark:disabled:text-[#9E7E82]"
             />
             {fieldErrors.notes && (
-              <p className="mt-1 text-xs text-red-600">{fieldErrors.notes}</p>
+              <p className="mt-1 text-xs font-medium text-coral-700 dark:text-[#FF7B7B]">
+                {fieldErrors.notes}
+              </p>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sky-100 pt-4 dark:border-[#4A2E3A]/65">
             <div>
               {isEditing &&
                 (confirmingDelete ? (
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-red-700">
+                    <span className="text-xs font-medium text-coral-700 dark:text-[#FF7B7B]">
                       Delete task?
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingDelete(false)}
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       disabled={deleting}
-                      className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      onClick={() => setConfirmingDelete(false)}
                     >
                       No
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      loading={deleting}
                       onClick={handleDelete}
-                      disabled={deleting}
-                      className="rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-60"
                     >
                       {deleting ? "Deleting..." : "Yes, delete"}
-                    </button>
+                    </Button>
                   </div>
                 ) : (
-                  <button
-                    type="button"
+                  <Button
+                    variant="dangerOutline"
+                    size="sm"
                     onClick={() => setConfirmingDelete(true)}
-                    className="rounded-md border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
                   >
+                    <TrashIcon className="h-3.5 w-3.5" />
                     Delete
-                  </button>
+                  </Button>
                 ))}
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onClose}
+              <Button
+                variant="secondary"
                 disabled={submitting || deleting}
-                className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                onClick={onClose}
               >
                 Cancel
-              </button>
+              </Button>
               <Button
                 type="submit"
                 variant={
