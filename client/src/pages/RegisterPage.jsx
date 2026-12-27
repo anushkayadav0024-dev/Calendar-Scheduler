@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { DateTime } from "luxon";
+import AuthSplitLayout from "../components/ui/AuthSplitLayout";
+import { Badge, Button, Card, Input } from "../components/ui";
+import { EyeIcon, EyeOffIcon } from "../components/ui/Icons";
 import { useAuth } from "../hooks/useAuth";
 import { parseApiError } from "../utils/errors";
 
 export default function RegisterPage() {
   const { user, register, loading } = useAuth();
   const navigate = useNavigate();
-
-  // Detect browser timezone with Luxon so the host's profile starts accurately
   const detectedTimezone = DateTime.local().zoneName || "UTC";
 
   const [form, setForm] = useState({
@@ -18,6 +19,7 @@ export default function RegisterPage() {
     password: "",
     timezone: detectedTimezone,
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -51,144 +53,117 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-semibold text-slate-900">
+    <AuthSplitLayout>
+      <Card solid className="p-7 sm:p-8">
+        <h2 className="text-2xl font-semibold text-ink-strong">
           Create your account
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Set up your scheduling profile in under a minute.
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Set up your personal study planner in under a minute.
         </p>
 
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="mt-4 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2.5 text-sm text-coral-900"
           >
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-          <div>
-            <label
-              htmlFor="name"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Full name
-            </label>
-            <input
-              id="name"
-              name="name"
-              type="text"
-              autoComplete="name"
-              required
-              value={form.name}
-              onChange={handleChange}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
-            />
-            {fieldErrors.name && (
-              <p className="mt-1 text-xs text-red-600">{fieldErrors.name}</p>
-            )}
-          </div>
+          <Input
+            id="name"
+            name="name"
+            type="text"
+            label="Full name"
+            autoComplete="name"
+            required
+            placeholder="Anushka Yadav"
+            value={form.name}
+            onChange={handleChange}
+            error={fieldErrors.name}
+          />
 
-          <div>
-            <label
-              htmlFor="username"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Username
-            </label>
-            <input
-              id="username"
-              name="username"
-              type="text"
-              required
-              placeholder="e.g. anushka-dev"
-              value={form.username}
-              onChange={handleChange}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
-            />
-            <p className="mt-1 text-xs text-slate-500">
-              Lowercase letters, numbers, and hyphens only.
-            </p>
-            {fieldErrors.username && (
-              <p className="mt-1 text-xs text-red-600">
-                {fieldErrors.username}
-              </p>
-            )}
-          </div>
+          <Input
+            id="username"
+            name="username"
+            type="text"
+            label="Username"
+            required
+            placeholder="e.g. anushka-dev"
+            hint="Lowercase letters, numbers, and hyphens only."
+            value={form.username}
+            onChange={handleChange}
+            error={fieldErrors.username}
+          />
 
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Email
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={form.email}
-              onChange={handleChange}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
-            />
-            {fieldErrors.email && (
-              <p className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>
-            )}
-          </div>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            label="Email"
+            autoComplete="email"
+            required
+            placeholder="you@college.edu"
+            value={form.email}
+            onChange={handleChange}
+            error={fieldErrors.email}
+          />
 
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Password
-            </label>
-            <input
+          <div className="relative">
+            <Input
               id="password"
               name="password"
-              type="password"
+              type={showPassword ? "text" : "password"}
+              label="Password"
               autoComplete="new-password"
               required
+              hint="At least 8 characters."
+              placeholder="Choose a strong password"
               value={form.password}
               onChange={handleChange}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+              error={fieldErrors.password}
             />
-            <p className="mt-1 text-xs text-slate-500">At least 8 characters.</p>
-            {fieldErrors.password && (
-              <p className="mt-1 text-xs text-red-600">
-                {fieldErrors.password}
-              </p>
-            )}
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute top-[34px] right-2.5 rounded-lg p-1 text-muted transition hover:bg-sky-100 hover:text-ink-strong"
+            >
+              {showPassword ? (
+                <EyeOffIcon className="h-4 w-4" />
+              ) : (
+                <EyeIcon className="h-4 w-4" />
+              )}
+            </button>
           </div>
 
-          <p className="text-xs text-slate-500">
-            Detected timezone: <span className="font-medium">{form.timezone}</span>
-          </p>
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-xs text-muted">Detected timezone</span>
+            <Badge tone="sky">{form.timezone}</Badge>
+          </div>
 
-          <button
+          <Button
             type="submit"
-            disabled={submitting}
-            className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            loading={submitting}
+            className="w-full"
+            size="lg"
           >
             {submitting ? "Creating account..." : "Create account"}
-          </button>
+          </Button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-600">
+        <p className="mt-6 text-center text-sm text-muted">
           Already have an account?{" "}
           <Link
             to="/login"
-            className="font-medium text-indigo-600 hover:text-indigo-500"
+            className="font-medium text-steel-700 underline decoration-steel-300 underline-offset-2 hover:text-ink-strong"
           >
             Sign in
           </Link>
         </p>
-      </div>
-    </div>
+      </Card>
+    </AuthSplitLayout>
   );
 }
