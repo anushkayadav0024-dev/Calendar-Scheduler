@@ -342,7 +342,7 @@ export default function PlannerPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-4 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
+          className="flex items-center justify-between gap-4 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900 dark:border-[#7A3948] dark:bg-[#3D1F29] dark:text-[#FF9CAB]"
         >
           <span>{error}</span>
           <Button variant="dangerOutline" size="sm" onClick={fetchTasks}>
@@ -352,7 +352,7 @@ export default function PlannerPage() {
       )}
 
       {loading && tasks.length === 0 ? (
-        <div className="space-y-3 rounded-2xl border border-sky-200 bg-white/90 p-6 shadow-(--shadow-soft) dark:border-[#4A2E3A] dark:bg-[#28171E] dark:shadow-none">
+        <div className="space-y-3 rounded-2xl border border-sky-200 bg-white/90 p-6 shadow-(--shadow-soft) dark:border-[#30525C] dark:bg-[#1A333A] dark:shadow-none">
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-[420px] w-full rounded-xl" />
         </div>

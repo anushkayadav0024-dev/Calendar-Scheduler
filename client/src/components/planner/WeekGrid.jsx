@@ -67,17 +67,17 @@ export default function WeekGrid({
   }, [readyToScroll, scrollKey, dates, todayStr, timezone, earliestTaskMin]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-(--shadow-soft) dark:border-[#4A2E3A] dark:bg-[#28171E] dark:shadow-none">
+    <div className="overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-(--shadow-soft) dark:border-[#30525C] dark:bg-[#1A333A] dark:shadow-none">
       <div ref={scrollContainerRef} className="max-h-[70vh] overflow-auto">
         <div className={isSingleDay ? "min-w-0" : "min-w-[820px]"}>
           {/* Sticky day header row */}
           <div
-            className="sticky top-0 z-30 grid border-b border-sky-200 bg-white/95 backdrop-blur-sm dark:border-[#4A2E3A] dark:bg-[#28171E]"
+            className="sticky top-0 z-30 grid border-b border-sky-200 bg-white/95 backdrop-blur-sm dark:border-[#30525C] dark:bg-[#1A333A]"
             style={{
               gridTemplateColumns: `64px repeat(${dates.length}, minmax(0, 1fr))`,
             }}
           >
-            <div className="flex items-center justify-end border-r border-sky-100 px-2.5 py-2.5 text-[11px] font-medium text-muted dark:border-[#4A2E3A]/65 dark:text-[#C9A8AA]">
+            <div className="flex items-center justify-end border-r border-sky-100 px-2.5 py-2.5 text-[11px] font-medium text-muted dark:border-[#ACC0D3]/12 dark:text-[#8FA9B6]">
               Time
             </div>
             {dates.map((date) => {
@@ -90,21 +90,21 @@ export default function WeekGrid({
               return (
                 <div
                   key={date}
-                  className={`border-l border-sky-200/70 px-2 py-2.5 text-center dark:border-[#4A2E3A]/65 ${
+                  className={`border-l border-sky-200/70 px-2 py-2.5 text-center dark:border-[#ACC0D3]/12 ${
                     isPast
-                      ? "past-day-hatch bg-sky-50/60 opacity-75 dark:bg-[#1E1217]"
+                      ? "past-day-hatch bg-sky-50/60 opacity-75 dark:bg-[#12242A]"
                       : isToday
-                        ? "bg-peach-100/80 dark:bg-[#F2B66D]/12"
+                        ? "bg-peach-100/80 dark:bg-[#F6C992]/12"
                         : isWeekend
-                          ? "bg-sky-50/90 dark:bg-[#713B4B]/12"
-                          : "bg-white dark:bg-[#28171E]"
+                          ? "bg-sky-50/90 dark:bg-[#5484A4]/12"
+                          : "bg-white dark:bg-[#1A333A]"
                   } ${isHighlighted ? "col-flash" : ""}`}
                 >
                   <p
                     className={`text-[11px] font-semibold uppercase tracking-wide ${
                       isToday
-                        ? "text-ink-strong dark:text-[#F2B66D]"
-                        : "text-muted dark:text-[#C9A8AA]"
+                        ? "text-ink-strong dark:text-[#F6C992]"
+                        : "text-muted dark:text-[#ACC0D3]"
                     }`}
                   >
                     {header.shortDay}
@@ -112,8 +112,8 @@ export default function WeekGrid({
                   <p
                     className={`mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${
                       isToday
-                        ? "bg-brand-600 text-white shadow-xs dark:bg-[#713B4B] dark:text-[#F7EEE5] dark:shadow-none dark:ring-1 dark:ring-[#F2B66D]/60"
-                        : "text-ink-strong dark:text-[#F7EEE5]"
+                        ? "bg-brand-600 text-white shadow-xs dark:bg-[#09A1A1] dark:text-[#0B1F24] dark:shadow-none"
+                        : "text-ink-strong dark:text-[#F4F1EA]"
                     }`}
                   >
                     {header.dayNum}
@@ -132,7 +132,7 @@ export default function WeekGrid({
             {/* Readable left time axis (06:00 - 24:00) */}
             <div
               style={{ height: `${TOTAL_GRID_HEIGHT_PX}px` }}
-              className="relative border-r border-sky-100 bg-sky-50/50 dark:border-[#4A2E3A]/65 dark:bg-[#23141A]"
+              className="relative border-r border-sky-100 bg-sky-50/50 dark:border-[#ACC0D3]/12 dark:bg-[#172D34]"
             >
               {HOURS.map((hour, index) => (
                 <div
@@ -141,7 +141,7 @@ export default function WeekGrid({
                   className="relative pr-2.5 text-right"
                 >
                   <span
-                    className={`text-[11px] font-medium tabular-nums text-muted dark:text-[#C9A8AA] ${
+                    className={`text-[11px] font-medium tabular-nums text-muted dark:text-[#8FA9B6] ${
                       index === 0 ? "block pt-0.5" : "relative -top-2 inline-block"
                     }`}
                   >

@@ -55,17 +55,17 @@ export default function RegisterPage() {
   return (
     <AuthSplitLayout>
       <Card solid className="p-7 sm:p-8">
-        <h2 className="text-2xl font-semibold text-ink-strong dark:text-[#F7EEE5]">
+        <h2 className="text-2xl font-semibold text-ink-strong dark:text-[#F4F1EA]">
           Create your account
         </h2>
-        <p className="mt-1 text-sm text-muted dark:text-[#C9A8AA]">
+        <p className="mt-1 text-sm text-muted dark:text-[#ACC0D3]">
           Set up your personal study planner in under a minute.
         </p>
 
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2.5 text-sm text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
+            className="mt-4 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2.5 text-sm text-coral-900 dark:border-[#7A3948] dark:bg-[#3D1F29] dark:text-[#FF9CAB]"
           >
             {error}
           </div>
@@ -129,7 +129,7 @@ export default function RegisterPage() {
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute top-[34px] right-2.5 rounded-lg p-1 text-muted transition hover:bg-sky-100 hover:text-ink-strong dark:text-[#DDAEAD] dark:hover:bg-[#4A2E3A] dark:hover:text-[#F7EEE5]"
+              className="absolute top-[34px] right-2.5 rounded-lg p-1 text-muted transition hover:bg-sky-100 hover:text-ink-strong dark:text-[#ACC0D3] dark:hover:bg-[#30525C] dark:hover:text-[#F4F1EA]"
             >
               {showPassword ? (
                 <EyeOffIcon className="h-4 w-4" />
@@ -140,7 +140,7 @@ export default function RegisterPage() {
           </div>
 
           <div className="flex items-center justify-between pt-1">
-            <span className="text-xs text-muted dark:text-[#C9A8AA]">
+            <span className="text-xs text-muted dark:text-[#ACC0D3]">
               Detected timezone
             </span>
             <Badge tone="sky">{form.timezone}</Badge>
@@ -156,11 +156,11 @@ export default function RegisterPage() {
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-muted dark:text-[#C9A8AA]">
+        <p className="mt-6 text-center text-sm text-muted dark:text-[#ACC0D3]">
           Already have an account?{" "}
           <Link
             to="/login"
-            className="font-medium text-steel-700 underline decoration-steel-300 underline-offset-2 hover:text-ink-strong dark:text-[#DDAEAD] dark:decoration-[#DDAEAD]/50 dark:hover:text-[#F7EEE5]"
+            className="font-medium text-steel-700 underline decoration-steel-300 underline-offset-2 hover:text-ink-strong dark:text-[#8FE3E3] dark:decoration-[#8FE3E3]/50 dark:hover:text-[#F4F1EA]"
           >
             Sign in
           </Link>

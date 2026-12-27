@@ -210,15 +210,16 @@ export default function SettingsPage() {
       {/* Appearance card */}
       <Card solid className="p-6">
         <div className="flex items-start gap-3">
-          <span className="rounded-xl bg-rose-50 p-2 text-rose-600 dark:bg-[#462530] dark:text-[#DDAEAD]">
+          <span className="rounded-xl bg-rose-50 p-2 text-rose-600 dark:bg-[#09A1A1]/20 dark:text-[#8FE3E3]">
             <MoonIcon className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-lg font-semibold text-ink-strong dark:text-[#F7EEE5]">
+            <h2 className="font-display text-lg font-semibold text-ink-strong dark:text-[#F4F1EA]">
               Appearance
             </h2>
-            <p className="text-sm text-muted dark:text-[#C9A8AA]">
-              Choose Light, Dark (Rosewood), or follow your system setting.
+            <p className="text-sm text-muted dark:text-[#ACC0D3]">
+              Choose Light, Dark (Seashell Night), or follow your system
+              setting.
             </p>
           </div>
         </div>
@@ -241,8 +242,8 @@ export default function SettingsPage() {
                 onClick={() => setThemeMode(key)}
                 className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
                   active
-                    ? "border-brand-600 bg-brand-50 text-brand-800 dark:border-[#DDAEAD] dark:bg-[#713B4B] dark:text-[#F7EEE5]"
-                    : "border-sky-200 bg-white text-ink hover:bg-sky-50 dark:border-[#4A2E3A] dark:bg-[#33202A] dark:text-[#C9A8AA] dark:hover:border-[#916878] dark:hover:text-[#F7EEE5]"
+                    ? "border-brand-600 bg-brand-50 text-brand-800 dark:border-[#09A1A1] dark:bg-[#09A1A1]/20 dark:text-[#8FE3E3]"
+                    : "border-sky-200 bg-white text-ink hover:bg-sky-50 dark:border-[#30525C] dark:bg-[#224550] dark:text-[#ACC0D3] dark:hover:border-[#5484A4] dark:hover:text-[#F4F1EA]"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -257,14 +258,14 @@ export default function SettingsPage() {
       <Card solid className="p-6">
         <form onSubmit={handleSaveTimezone} className="space-y-4">
           <div className="flex items-start gap-3">
-            <span className="rounded-xl bg-sky-100 p-2 text-steel-700 dark:bg-[#1F2A3A] dark:text-[#8DB5E0]">
+            <span className="rounded-xl bg-sky-100 p-2 text-steel-700 dark:bg-[#1F3947] dark:text-[#ACC0D3]">
               <ClockIcon className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="font-display text-lg font-semibold text-ink-strong dark:text-[#F7EEE5]">
+              <h2 className="font-display text-lg font-semibold text-ink-strong dark:text-[#F4F1EA]">
                 Timezone
               </h2>
-              <p className="text-sm text-muted dark:text-[#C9A8AA]">
+              <p className="text-sm text-muted dark:text-[#ACC0D3]">
                 All task dates, &ldquo;today&rdquo; checks, and reminders use
                 this timezone.
               </p>
@@ -274,7 +275,7 @@ export default function SettingsPage() {
           {tzError && (
             <div
               role="alert"
-              className="rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2 text-sm text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
+              className="rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2 text-sm text-coral-900 dark:border-[#7A3948] dark:bg-[#3D1F29] dark:text-[#FF9CAB]"
             >
               {tzError}
             </div>
@@ -292,16 +293,16 @@ export default function SettingsPage() {
             <Button type="submit" loading={tzSaving}>
               Save
             </Button>
-            {tzSaved && <Badge tone="sage">Saved</Badge>}
+            {tzSaved && <Badge tone="brand">Saved</Badge>}
           </div>
 
-          <p className="text-xs text-muted dark:text-[#C9A8AA]">
+          <p className="text-xs text-muted dark:text-[#ACC0D3]">
             Current time in{" "}
-            <span className="font-medium text-ink dark:text-[#F7EEE5]">
+            <span className="font-medium text-ink dark:text-[#F4F1EA]">
               {timezone}
             </span>
             :{" "}
-            <span className="font-semibold tabular-nums text-ink-strong dark:text-[#F7EEE5]">
+            <span className="font-semibold tabular-nums text-ink-strong dark:text-[#F4F1EA]">
               {nowPreview.isValid
                 ? nowPreview.toFormat("ccc, LLL d, yyyy · HH:mm")
                 : "—"}
@@ -313,14 +314,14 @@ export default function SettingsPage() {
       {/* Reminders card */}
       <Card solid className="space-y-5 p-6">
         <div className="flex items-start gap-3">
-          <span className="rounded-xl bg-peach-100 p-2 text-ink-strong dark:bg-[#3B281B] dark:text-[#F2B66D]">
+          <span className="rounded-xl bg-peach-100 p-2 text-ink-strong dark:bg-[#332F25] dark:text-[#F6C992]">
             <BellIcon className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-lg font-semibold text-ink-strong dark:text-[#F7EEE5]">
+            <h2 className="font-display text-lg font-semibold text-ink-strong dark:text-[#F4F1EA]">
               Reminders
             </h2>
-            <p className="text-sm text-muted dark:text-[#C9A8AA]">
+            <p className="text-sm text-muted dark:text-[#ACC0D3]">
               Choose default timing and how you want to be notified before a
               task starts.
             </p>
@@ -330,7 +331,7 @@ export default function SettingsPage() {
         {remError && (
           <div
             role="alert"
-            className="rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2 text-sm text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
+            className="rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2 text-sm text-coral-900 dark:border-[#7A3948] dark:bg-[#3D1F29] dark:text-[#FF9CAB]"
           >
             {remError}
           </div>
@@ -339,10 +340,10 @@ export default function SettingsPage() {
         <form onSubmit={handleSaveReminders} className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-medium text-ink-strong dark:text-[#F7EEE5]">
+              <p className="text-sm font-medium text-ink-strong dark:text-[#F4F1EA]">
                 Default reminder time
               </p>
-              <p className="text-xs text-muted dark:text-[#C9A8AA]">
+              <p className="text-xs text-muted dark:text-[#ACC0D3]">
                 Remind me X minutes before new tasks (0 = no reminder).
               </p>
             </div>
@@ -360,12 +361,12 @@ export default function SettingsPage() {
             />
           </div>
 
-          <label className="flex cursor-pointer items-center justify-between gap-4 border-t border-sky-100 pt-4 dark:border-[#4A2E3A]/65">
+          <label className="flex cursor-pointer items-center justify-between gap-4 border-t border-sky-100 pt-4 dark:border-[#ACC0D3]/12">
             <div>
-              <span className="block text-sm font-medium text-ink-strong dark:text-[#F7EEE5]">
+              <span className="block text-sm font-medium text-ink-strong dark:text-[#F4F1EA]">
                 Email me reminders
               </span>
-              <span className="text-xs text-muted dark:text-[#C9A8AA]">
+              <span className="text-xs text-muted dark:text-[#ACC0D3]">
                 Sends one email per due task (prints DRY RUN to server console
                 if SMTP is unset).
               </span>
@@ -377,7 +378,7 @@ export default function SettingsPage() {
                 setEmailReminders(e.target.checked);
                 setRemSaved(false);
               }}
-              className="h-4 w-4 rounded border-sky-300 text-brand-600 accent-[#09A1A1] dark:border-[#916878] dark:accent-[#A65F70]"
+              className="h-4 w-4 rounded border-sky-300 text-brand-600 accent-[#09A1A1] dark:border-[#628490]"
             />
           </label>
 
@@ -385,27 +386,25 @@ export default function SettingsPage() {
             <Button type="submit" loading={remSaving}>
               Save reminder settings
             </Button>
-            {remSaved && <Badge tone="sage">Saved</Badge>}
+            {remSaved && <Badge tone="brand">Saved</Badge>}
           </div>
         </form>
 
-        <div className="border-t border-sky-100 pt-4 dark:border-[#4A2E3A]/65">
+        <div className="border-t border-sky-100 pt-4 dark:border-[#ACC0D3]/12">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink-strong dark:text-[#F7EEE5]">
+              <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink-strong dark:text-[#F4F1EA]">
                 Browser notifications
-                <Badge tone={notifTone === "brand" ? "sage" : notifTone}>
-                  {notifLabel}
-                </Badge>
+                <Badge tone={notifTone}>{notifLabel}</Badge>
               </p>
               {notifStatus === "denied" && (
-                <p className="mt-1 text-xs text-coral-700 dark:text-[#FF7B7B]">
+                <p className="mt-1 text-xs text-coral-700 dark:text-[#FF9CAB]">
                   Blocked — allow notifications for localhost in your
                   browser&apos;s site settings.
                 </p>
               )}
               {notifStatus === "unsupported" && (
-                <p className="mt-1 text-xs text-muted dark:text-[#C9A8AA]">
+                <p className="mt-1 text-xs text-muted dark:text-[#ACC0D3]">
                   Your browser does not support desktop notifications; in-app
                   alerts still work.
                 </p>
@@ -424,7 +423,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-sky-100 pt-4 dark:border-[#4A2E3A]/65">
+        <div className="flex flex-wrap items-center gap-2 border-t border-sky-100 pt-4 dark:border-[#ACC0D3]/12">
           <Button variant="secondary" size="sm" onClick={handleTestNotification}>
             Send test notification
           </Button>
@@ -443,10 +442,10 @@ export default function SettingsPage() {
             role="status"
             className={`rounded-xl border px-3.5 py-2 text-xs font-medium ${
               testMessage.tone === "error"
-                ? "border-coral-300 bg-coral-50 text-coral-900 dark:border-[#7D3A46] dark:bg-[#3A1C23] dark:text-[#FF9E9E]"
+                ? "border-coral-300 bg-coral-50 text-coral-900 dark:border-[#7A3948] dark:bg-[#3D1F29] dark:text-[#FF9CAB]"
                 : testMessage.tone === "success"
-                  ? "border-brand-200 bg-brand-50 text-brand-800 dark:border-[#35695F] dark:bg-[#1B3330] dark:text-[#B8EFE2]"
-                  : "border-sky-300 bg-sky-50 text-ink dark:border-[#4A2E3A] dark:bg-[#33202A] dark:text-[#F7EEE5]"
+                  ? "border-brand-200 bg-brand-50 text-brand-800 dark:border-[#09A1A1]/45 dark:bg-[#09A1A1]/20 dark:text-[#8FE3E3]"
+                  : "border-sky-300 bg-sky-50 text-ink dark:border-[#30525C] dark:bg-[#224550] dark:text-[#F4F1EA]"
             }`}
           >
             {testMessage.text}

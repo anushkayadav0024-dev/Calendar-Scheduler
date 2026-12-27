@@ -34,14 +34,14 @@ export default function DayColumn({
     onEmptySlotClick?.({ date, startTime, endTime });
   }
 
-  // Solid/near-solid surface: amber tint for today, faint wine tint for weekends, dimmed hatch for past
+  // Solid/near-solid surface: peach tint for today, faint steel tint for weekends, dimmed hatch for past
   const bgClass = isPast
-    ? "past-day-hatch bg-sky-50/60 dark:bg-[#1E1217]"
+    ? "past-day-hatch bg-sky-50/60 dark:bg-[#12242A]"
     : isToday
-      ? "bg-peach-50/75 dark:bg-[#F2B66D]/[0.09]"
+      ? "bg-peach-50/75 dark:bg-[#F6C992]/[0.09]"
       : isWeekend
-        ? "bg-sky-50/75 dark:bg-[#713B4B]/[0.09]"
-        : "bg-white dark:bg-[#28171E]";
+        ? "bg-sky-50/75 dark:bg-[#5484A4]/[0.09]"
+        : "bg-white dark:bg-[#1A333A]";
 
   return (
     <div
@@ -49,7 +49,7 @@ export default function DayColumn({
       onClick={handleGridClick}
       title={isPast ? "Past days can't be planned" : undefined}
       style={{ height: `${TOTAL_GRID_HEIGHT_PX}px` }}
-      className={`relative border-l border-sky-200/70 transition-colors dark:border-[#4A2E3A]/65 ${
+      className={`relative border-l border-sky-200/70 transition-colors dark:border-[#ACC0D3]/12 ${
         isPast ? "cursor-not-allowed" : "cursor-pointer"
       } ${bgClass} ${isHighlighted ? "col-flash" : ""}`}
     >
@@ -57,7 +57,7 @@ export default function DayColumn({
         <div
           key={hour}
           style={{ height: `${HOUR_HEIGHT_PX}px` }}
-          className="border-b border-sky-100/90 dark:border-[#4A2E3A]/45"
+          className="border-b border-sky-100/90 dark:border-[#ACC0D3]/12"
         />
       ))}
 

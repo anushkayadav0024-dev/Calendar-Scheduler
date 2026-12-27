@@ -30,8 +30,8 @@ export default function NowLine({ timezone }) {
       className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
       aria-hidden="true"
     >
-      <span className="-ml-1.5 h-3 w-3 shrink-0 rounded-full bg-coral-500 ring-2 ring-white dark:bg-[#FF7B7B] dark:ring-[#28171E]" />
-      <span className="h-[2px] w-full bg-coral-500 dark:bg-[#FF7B7B]" />
+      <span className="-ml-1.5 h-3 w-3 shrink-0 rounded-full bg-coral-500 ring-2 ring-white dark:bg-[#F76C82] dark:ring-[#1A333A]" />
+      <span className="h-[2px] w-full bg-coral-500 dark:bg-[#F76C82]" />
     </div>
   );
 }
