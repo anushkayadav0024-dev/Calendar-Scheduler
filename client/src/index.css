@@ -1,1 +1,183 @@
 @import "tailwindcss";
+
+/* Seashell garnet afternoon design tokens */
+@theme {
+  --font-display: "Poppins", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Teal (primary brand) — white text uses brand-600 (#077A7A, 5.15:1 AA) */
+  --color-brand-50: #e6f6f6;
+  --color-brand-100: #c5ecec;
+  --color-brand-200: #90dadb;
+  --color-brand-300: #55c4c4;
+  --color-brand-400: #25b0b0;
+  --color-brand-500: #09a1a1;
+  --color-brand-600: #077a7a;
+  --color-brand-700: #066666;
+  --color-brand-800: #055757;
+  --color-brand-900: #043d3e;
+
+  /* Deep teal (main ink & dark surfaces) */
+  --color-ink: #30525c;
+  --color-ink-strong: #1e373f;
+  --color-muted: #4a6670;
+  --color-muted-light: #647f89;
+
+  /* Steel blue (links & secondary actions) */
+  --color-steel-50: #eef4f8;
+  --color-steel-100: #dae6f0;
+  --color-steel-300: #8fb2cb;
+  --color-steel-500: #5484a4;
+  --color-steel-600: #467391;
+  --color-steel-700: #3f6b88;
+  --color-steel-800: #2f5269;
+
+  /* Peach (today highlights & warm surfaces) */
+  --color-peach-50: #fef6ec;
+  --color-peach-100: #fdecd7;
+  --color-peach-200: #fbd9ae;
+  --color-peach-300: #f6c992;
+  --color-peach-400: #ecae64;
+
+  /* Coral (now line, destructive, warnings) */
+  --color-coral-50: #fdecef;
+  --color-coral-100: #fbd3db;
+  --color-coral-300: #f996a6;
+  --color-coral-500: #f76c82;
+  --color-coral-600: #df4e67;
+  --color-coral-700: #c93a54;
+  --color-coral-900: #6e2b3a;
+
+  /* Sky (borders, soft panels, weekend tint) */
+  --color-sky-50: #f2f6fa;
+  --color-sky-100: #e6edf3;
+  --color-sky-200: #cfdde8;
+  --color-sky-300: #acc0d3;
+  --color-sky-400: #82a0bc;
+
+  /* Dusty rose (secondary accent & charts) */
+  --color-rose-50: #f9eff2;
+  --color-rose-100: #f2dde3;
+  --color-rose-300: #dfb0bc;
+  --color-rose-400: #d396a6;
+  --color-rose-600: #a0556a;
+
+  /* Semantic surfaces & borders */
+  --color-surface: #fbf9f6;
+  --color-surface-card: #ffffff;
+  --color-border: #cfdde8;
+  --color-success: #077a7a;
+  --color-warning: #8a5612;
+  --color-danger: #c93a54;
+
+  --shadow-soft: 0 4px 20px -4px rgba(48, 82, 92, 0.08), 0 1px 3px rgba(48, 82, 92, 0.05);
+  --shadow-lift: 0 12px 30px -8px rgba(48, 82, 92, 0.14), 0 2px 6px rgba(48, 82, 92, 0.06);
+  --radius-card: 1rem;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-surface);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--color-ink-strong);
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background-color: rgba(246, 201, 146, 0.55);
+    color: var(--color-ink-strong);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+
+  /* Custom thin scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: rgba(207, 221, 232, 0.35);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(84, 132, 164, 0.45);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(48, 82, 92, 0.65);
+  }
+}
+
+/* Soft ambient background drift keyframes */
+@keyframes blob-drift-1 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(40px, -28px, 0) scale(1.06); }
+}
+@keyframes blob-drift-2 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-36px, 32px, 0) scale(0.96); }
+}
+@keyframes blob-drift-3 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(28px, 36px, 0) scale(1.05); }
+}
+@keyframes blob-drift-4 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-30px, -24px, 0) scale(1.04); }
+}
+
+@keyframes page-enter {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translate3d(16px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes check-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+.blob-anim-1 { animation: blob-drift-1 42s ease-in-out infinite; }
+.blob-anim-2 { animation: blob-drift-2 52s ease-in-out infinite; }
+.blob-anim-3 { animation: blob-drift-3 46s ease-in-out infinite; }
+.blob-anim-4 { animation: blob-drift-4 58s ease-in-out infinite; }
+.page-enter { animation: page-enter 260ms ease-out both; }
+.modal-in { animation: modal-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.toast-in { animation: toast-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.check-pop { animation: check-pop 220ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .blob-anim-1,
+  .blob-anim-2,
+  .blob-anim-3,
+  .blob-anim-4,
+  .page-enter,
+  .modal-in,
+  .toast-in,
+  .check-pop {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
