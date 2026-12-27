@@ -6,6 +6,20 @@ import { getWeekSummaryApi } from "../api/summary";
 import { listTasksApi, updateTaskApi } from "../api/tasks";
 import SevenDayStrip from "../components/planner/SevenDayStrip";
 import UnfinishedCard from "../components/planner/UnfinishedCard";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ProgressRing,
+  Skeleton,
+} from "../components/ui";
+import {
+  ChartIcon,
+  CheckIcon,
+  ClockIcon,
+  RepeatIcon,
+} from "../components/ui/Icons";
 import { useAuth } from "../hooks/useAuth";
 import { parseApiError } from "../utils/errors";
 import {
@@ -15,6 +29,27 @@ import {
   isFutureDate,
   timeToMinutes,
 } from "../utils/time";
+
+function getGreeting(timezone) {
+  const hour = DateTime.now().setZone(timezone || "UTC").hour;
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function formatCountdown(task, nowMinutes) {
+  const start = timeToMinutes(task.startTime);
+  const end = timeToMinutes(task.endTime);
+  if (nowMinutes >= start && nowMinutes < end) {
+    return `In progress · ${end - nowMinutes}m left`;
+  }
+  const diff = start - nowMinutes;
+  if (diff <= 0) return "Scheduled earlier today";
+  if (diff < 60) return `Starts in ${diff}m`;
+  const h = Math.floor(diff / 60);
+  const m = diff % 60;
+  return m > 0 ? `Starts in ${h}h ${m}m` : `Starts in ${h}h`;
+}
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -87,83 +122,122 @@ export default function DashboardPage() {
   const progressPct =
     totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
-  // Highlight the first upcoming PENDING task (falls back to first PENDING if overdue)
   const nowMinutes = getCurrentMinutes(timezone);
   const nextUpTask =
     tasks.find(
       (t) => t.status === "PENDING" && timeToMinutes(t.endTime) > nowMinutes
-    ) || tasks.find((t) => t.status === "PENDING") || null;
+    ) ||
+    tasks.find((t) => t.status === "PENDING") ||
+    null;
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">
-              Today
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold text-slate-900">
-              {todayLabel}
+    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      {/* Greeting hero with ProgressRing */}
+      <Card className="p-6">
+        <div className="flex flex-wrap items-center justify-between gap-6">
+          <div className="min-w-0 flex-1">
+            <Badge tone="peach">{todayLabel}</Badge>
+            <h1 className="mt-2.5 text-2xl font-semibold text-ink-strong sm:text-3xl">
+              {getGreeting(timezone)}, {user?.name?.split(" ")[0] || "there"}
             </h1>
-            <p className="mt-0.5 text-sm text-slate-600">
-              Welcome back, {user?.name}.
+            <p className="mt-1 text-sm text-muted">
+              {totalCount === 0
+                ? "Your day is open. Add a study block to get moving."
+                : `${doneCount} of ${totalCount} ${
+                    totalCount === 1 ? "task" : "tasks"
+                  } completed today.`}
             </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link to="/planner">
+                <Button>Open Planner</Button>
+              </Link>
+              <Link to="/summary">
+                <Button variant="secondary">
+                  <ChartIcon className="h-4 w-4" />
+                  Weekly Summary
+                </Button>
+              </Link>
+            </div>
           </div>
 
-          <Link
-            to="/planner"
-            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
-          >
-            Open Planner
+          <div className="flex flex-col items-center">
+            <ProgressRing value={progressPct} size={104} stroke={10} />
+            <span className="mt-2 text-xs font-medium text-muted">
+              Today&apos;s goal
+            </span>
+          </div>
+        </div>
+      </Card>
+
+      {/* Highlighted Next Up + This Week */}
+      <div className="grid gap-4 md:grid-cols-2">
+        {nextUpTask ? (
+          <Card className="border-peach-300 bg-peach-50/85 p-5 transition hover:-translate-y-0.5 hover:shadow-(--shadow-lift)">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <Badge tone="peach">Next up</Badge>
+                <h2 className="mt-2 truncate font-display text-lg font-semibold text-ink-strong">
+                  {nextUpTask.title}
+                </h2>
+                <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-ink">
+                  <ClockIcon className="h-3.5 w-3.5 text-steel-700" />
+                  {nextUpTask.startTime}–{nextUpTask.endTime} ·{" "}
+                  {formatCountdown(nextUpTask, nowMinutes)}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                loading={togglingId === nextUpTask.id}
+                onClick={() => handleToggleDone(nextUpTask)}
+              >
+                <CheckIcon className="h-3.5 w-3.5" />
+                Done
+              </Button>
+            </div>
+          </Card>
+        ) : (
+          <Card className="flex items-center justify-between gap-3 p-5">
+            <div>
+              <Badge tone="brand">All clear</Badge>
+              <p className="mt-2 font-display text-base font-semibold text-ink-strong">
+                No pending tasks left today
+              </p>
+              <p className="text-xs text-muted">
+                Plan tomorrow or enjoy your break.
+              </p>
+            </div>
+          </Card>
+        )}
+
+        {weekSummary ? (
+          <Link to="/summary" className="block">
+            <Card className="flex h-full items-center justify-between gap-4 p-5 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-(--shadow-lift)">
+              <div>
+                <Badge tone="sky">This week</Badge>
+                <p className="mt-2 font-display text-lg font-semibold text-ink-strong">
+                  {formatDuration(weekSummary.totals.doneMinutes)} done
+                </p>
+                <p className="text-xs text-muted">
+                  of {formatDuration(weekSummary.totals.plannedMinutes)} planned
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="font-display text-2xl font-bold text-brand-700">
+                  {weekSummary.totals.completionPct}%
+                </p>
+                <p className="text-xs font-medium text-steel-700">
+                  View summary →
+                </p>
+              </div>
+            </Card>
           </Link>
-        </div>
-
-        <div className="mt-6">
-          <div className="flex items-center justify-between text-sm">
-            <span className="font-medium text-slate-700">Daily progress</span>
-            <span className="text-slate-600">
-              {doneCount} / {totalCount} done ({progressPct}%)
-            </span>
-          </div>
-          <div
-            className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
-            role="progressbar"
-            aria-valuenow={progressPct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <div
-              className="h-full rounded-full bg-indigo-600 transition-all duration-300"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
-        </div>
+        ) : (
+          <Card className="p-5">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="mt-3 h-7 w-40" />
+          </Card>
+        )}
       </div>
-
-      {weekSummary && (
-        <Link
-          to="/summary"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-6 py-4 shadow-sm transition hover:border-indigo-300"
-        >
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              This week
-            </p>
-            <p className="mt-0.5 text-sm font-medium text-slate-900">
-              {formatDuration(weekSummary.totals.doneMinutes)} done of{" "}
-              {formatDuration(weekSummary.totals.plannedMinutes)} planned
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
-              {weekSummary.totals.completionPct}%
-            </span>
-            <span className="text-xs font-medium text-indigo-600">
-              View summary →
-            </span>
-          </div>
-        </Link>
-      )}
 
       <SevenDayStrip
         overview={overview}
@@ -185,84 +259,85 @@ export default function DashboardPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="flex items-center justify-between gap-4 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900"
         >
           <span>{error}</span>
-          <button
-            type="button"
-            onClick={loadDashboard}
-            className="shrink-0 font-medium underline"
-          >
+          <Button variant="dangerOutline" size="sm" onClick={loadDashboard}>
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-          Loading today&apos;s tasks...
-        </div>
+        <Card className="space-y-3 p-6">
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </Card>
       ) : tasks.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <h2 className="text-base font-semibold text-slate-900">
-            Nothing scheduled for today
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Plan your study blocks on the calendar to see them here.
-          </p>
-          <Link
-            to="/planner"
-            className="mt-4 inline-block rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-          >
-            Go to Planner
-          </Link>
-        </div>
+        <EmptyState
+          title="Nothing scheduled for today"
+          description="Plan your study blocks on the calendar to track them here."
+          action={
+            <Link to="/planner">
+              <Button>Go to Planner</Button>
+            </Link>
+          }
+        />
       ) : (
-        <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-100 px-6 py-4">
-            <h2 className="text-base font-semibold text-slate-900">
+        <Card solid className="overflow-hidden">
+          <div className="border-b border-sky-100 px-6 py-4">
+            <h2 className="font-display text-base font-semibold text-ink-strong">
               Today&apos;s Tasks
             </h2>
           </div>
 
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-sky-100">
             {tasks.map((task) => {
               const isDone = task.status === "DONE";
               const isSkipped = task.status === "SKIPPED";
               const isFuture = isFutureDate(task.date, todayStr);
               const isNextUp = nextUpTask?.id === task.id;
-              const color = task.category?.color || "#6366f1";
+              const color = task.category?.color || "#09A1A1";
 
               return (
                 <li
                   key={task.id}
                   className={`flex items-center gap-3 px-6 py-4 transition ${
                     isNextUp
-                      ? "border-l-4 border-l-indigo-600 bg-indigo-50/50"
-                      : "hover:bg-slate-50"
-                  } ${isDone || isSkipped ? "opacity-60" : ""}`}
+                      ? "border-l-4 border-l-brand-600 bg-brand-50/40"
+                      : "hover:bg-sky-50/60"
+                  } ${isDone || isSkipped ? "opacity-65" : ""}`}
                 >
-                  <input
-                    type="checkbox"
-                    checked={isDone}
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isDone}
                     disabled={togglingId === task.id || isFuture}
                     title={
                       isFuture
                         ? "You can mark this done on the day"
                         : undefined
                     }
-                    onChange={() => handleToggleDone(task)}
+                    onClick={() => handleToggleDone(task)}
                     aria-label={
                       isFuture
                         ? "You can mark this done on the day"
-                        : `Mark ${task.title} as done`
+                        : `Mark ${task.title} as ${isDone ? "pending" : "done"}`
                     }
-                    className={`h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 ${
-                      isFuture ? "cursor-not-allowed opacity-50" : ""
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
+                      isFuture
+                        ? "cursor-not-allowed border-sky-300 bg-sky-50 text-transparent opacity-55"
+                        : isDone
+                          ? "check-pop border-brand-600 bg-brand-600 text-white"
+                          : "cursor-pointer border-steel-500/70 bg-white text-transparent hover:border-brand-600"
                     }`}
-                  />
+                  >
+                    <CheckIcon className="h-3 w-3" />
+                  </button>
 
-                  <span className="w-28 shrink-0 text-xs font-medium text-slate-500">
+                  <span className="w-28 shrink-0 text-xs font-medium tabular-nums text-muted">
                     {task.startTime}–{task.endTime}
                   </span>
 
@@ -273,43 +348,33 @@ export default function DashboardPage() {
                       aria-hidden="true"
                     />
                     <span
-                      className={`truncate text-sm font-medium text-slate-900 ${
-                        isDone ? "line-through" : ""
+                      className={`flex min-w-0 items-center gap-1 truncate text-sm font-medium text-ink-strong ${
+                        isDone ? "line-through decoration-muted/70" : ""
                       }`}
                     >
                       {task.recurrenceId && (
-                        <span
-                          className="mr-1 text-xs text-indigo-600"
-                          title="Recurring task"
-                          aria-label="Recurring"
-                        >
-                          ↻
-                        </span>
+                        <RepeatIcon
+                          className="h-3.5 w-3.5 shrink-0 text-brand-700"
+                          aria-label="Recurring task"
+                        />
                       )}
-                      {task.title}
+                      <span className="truncate">{task.title}</span>
                     </span>
                     {task.category && (
-                      <span className="hidden rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 sm:inline">
+                      <Badge tone="sky" className="hidden sm:inline-flex">
                         {task.category.name}
-                      </span>
+                      </Badge>
                     )}
                   </div>
 
-                  {isNextUp && (
-                    <span className="shrink-0 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                      Next up
-                    </span>
-                  )}
-                  {isSkipped && (
-                    <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-500">
-                      Skipped
-                    </span>
-                  )}
+                  {isNextUp && <Badge tone="peach">Next up</Badge>}
+                  {isSkipped && <Badge tone="neutral">Skipped</Badge>}
+                  {isDone && <Badge tone="brand">Done</Badge>}
                 </li>
               );
             })}
           </ul>
-        </section>
+        </Card>
       )}
     </main>
   );

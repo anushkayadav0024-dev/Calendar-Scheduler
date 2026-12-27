@@ -4,6 +4,8 @@ import { getDueRemindersApi } from "../api/reminders";
 import { updateTaskApi } from "../api/tasks";
 import { useAuth } from "../hooks/useAuth";
 import { getTodayStr, isFutureDate } from "../utils/time";
+import { Button } from "./ui";
+import { BellIcon, BellOffIcon } from "./ui/Icons";
 
 const SHOWN_KEY = "planner_reminders_shown_v1";
 const SNOOZE_KEY = "planner_reminders_snooze_v1";
@@ -232,21 +234,21 @@ export default function ReminderProvider({ children }) {
             return (
               <div
                 key={key}
-                className="rounded-xl border border-indigo-200 bg-white p-4 shadow-xl"
+                className="toast-in rounded-2xl border border-sky-200 bg-white/95 p-4 shadow-(--shadow-lift) backdrop-blur-md"
                 style={{
                   borderLeftWidth: "4px",
-                  borderLeftColor: reminder.color || "#6366f1",
+                  borderLeftColor: reminder.color || "#09A1A1",
                 }}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-700">
                       Reminder
                     </p>
-                    <p className="mt-0.5 truncate text-sm font-semibold text-slate-900">
+                    <p className="mt-0.5 truncate font-display text-sm font-semibold text-ink-strong">
                       Time to start: {reminder.title}
                     </p>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs tabular-nums text-muted">
                       {reminder.startTime}–{reminder.endTime}
                       {reminder.categoryName ? ` · ${reminder.categoryName}` : ""}
                     </p>
@@ -255,48 +257,52 @@ export default function ReminderProvider({ children }) {
                   <button
                     type="button"
                     onClick={toggleMute}
+                    aria-label={muted ? "Unmute reminder beep" : "Mute reminder beep"}
                     title={muted ? "Unmute reminder beep" : "Mute reminder beep"}
-                    className="rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate-100"
+                    className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-sky-100 hover:text-ink-strong"
                   >
-                    {muted ? "🔇" : "🔔"}
+                    {muted ? (
+                      <BellOffIcon className="h-4 w-4" />
+                    ) : (
+                      <BellIcon className="h-4 w-4" />
+                    )}
                   </button>
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {canMarkDone && (
-                    <button
-                      type="button"
-                      disabled={busyId === reminder.taskId}
+                    <Button
+                      size="sm"
+                      loading={busyId === reminder.taskId}
                       onClick={() => markDone(reminder)}
-                      className="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
                     >
                       Mark done
-                    </button>
+                    </Button>
                   )}
-                  <button
-                    type="button"
+                  <Button
+                    variant="peach"
+                    size="sm"
                     onClick={() => snoozeAlert(reminder)}
-                    className="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
                   >
                     Snooze 5 min
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => {
                       dismissAlert(reminder);
                       navigate(`/planner?date=${reminder.date}&view=day`);
                     }}
-                    className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   >
                     Open planner
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => dismissAlert(reminder)}
-                    className="rounded-md px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100"
                   >
                     Dismiss
-                  </button>
+                  </Button>
                 </div>
               </div>
             );

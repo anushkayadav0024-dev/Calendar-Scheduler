@@ -3,6 +3,8 @@ import { DateTime } from "luxon";
 import { updateMeApi } from "../api/auth";
 import { sendTestEmailApi } from "../api/reminders";
 import TimezoneSelect from "../components/TimezoneSelect";
+import { Badge, Button, Card, Input, PageHeader } from "../components/ui";
+import { BellIcon, ClockIcon } from "../components/ui/Icons";
 import { useAuth } from "../hooks/useAuth";
 import { parseApiError } from "../utils/errors";
 
@@ -11,7 +13,7 @@ function getNotificationPermission() {
     if (typeof window === "undefined" || !("Notification" in window)) {
       return "unsupported";
     }
-    return Notification.permission; // "granted" | "denied" | "default"
+    return Notification.permission;
   } catch {
     return "unsupported";
   }
@@ -111,7 +113,6 @@ export default function SettingsPage() {
 
   function handleTestNotification() {
     setTestMessage(null);
-    // Always trigger an in-app alert via custom event handled by ReminderProvider
     window.dispatchEvent(
       new CustomEvent("planner:test-reminder", {
         detail: {
@@ -124,7 +125,7 @@ export default function SettingsPage() {
             .plus({ minutes: 30 })
             .toFormat("HH:mm"),
           categoryName: "Settings",
-          color: "#6366f1",
+          color: "#09A1A1",
           minutesUntilStart: 0,
           isTest: true,
         },
@@ -132,7 +133,11 @@ export default function SettingsPage() {
     );
 
     try {
-      if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+      if (
+        typeof window !== "undefined" &&
+        "Notification" in window &&
+        Notification.permission === "granted"
+      ) {
         new Notification("Time to start: Test reminder", {
           body: "Browser notifications are working!",
         });
@@ -143,7 +148,7 @@ export default function SettingsPage() {
         return;
       }
     } catch {
-      // Degrade gracefully to in-app alert
+      // Degrade gracefully
     }
 
     setTestMessage({
@@ -180,85 +185,95 @@ export default function SettingsPage() {
           ? "Unsupported"
           : "Not enabled";
 
-  const notifBadgeClass =
+  const notifTone =
     notifStatus === "granted"
-      ? "bg-emerald-50 text-emerald-700"
+      ? "brand"
       : notifStatus === "denied"
-        ? "bg-red-50 text-red-700"
-        : "bg-slate-100 text-slate-600";
+        ? "coral"
+        : "sky";
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Settings</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Manage your local timezone and reminder preferences.
-        </p>
-      </div>
+    <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <PageHeader
+        title="Settings"
+        subtitle="Manage your local timezone and reminder preferences."
+      />
 
-      {/* Timezone */}
-      <form
-        onSubmit={handleSaveTimezone}
-        className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-      >
-        <h2 className="text-lg font-semibold text-slate-900">Timezone</h2>
-        <p className="mt-0.5 text-sm text-slate-600">
-          All task dates, "today" checks, and reminders use this timezone.
-        </p>
-
-        {tzError && (
-          <div
-            role="alert"
-            className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-          >
-            {tzError}
+      {/* Timezone card */}
+      <Card solid className="p-6">
+        <form onSubmit={handleSaveTimezone} className="space-y-4">
+          <div className="flex items-start gap-3">
+            <span className="rounded-xl bg-sky-100 p-2 text-steel-700">
+              <ClockIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-display text-lg font-semibold text-ink-strong">
+                Timezone
+              </h2>
+              <p className="text-sm text-muted">
+                All task dates, &ldquo;today&rdquo; checks, and reminders use
+                this timezone.
+              </p>
+            </div>
           </div>
-        )}
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <TimezoneSelect
-            value={timezone}
-            onChange={(next) => {
-              setTimezone(next);
-              setTzSaved(false);
-              setTzError("");
-            }}
-          />
-          <button
-            type="submit"
-            disabled={tzSaving}
-            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {tzSaving ? "Saving..." : "Save"}
-          </button>
-          {tzSaved && (
-            <span className="text-sm font-medium text-emerald-600">Saved</span>
+          {tzError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2 text-sm text-coral-900"
+            >
+              {tzError}
+            </div>
           )}
-        </div>
 
-        <p className="mt-3 text-xs text-slate-500">
-          Current time in <span className="font-medium">{timezone}</span>:{" "}
-          <span className="font-semibold text-slate-800">
-            {nowPreview.isValid
-              ? nowPreview.toFormat("ccc, LLL d, yyyy · HH:mm")
-              : "—"}
-          </span>
-        </p>
-      </form>
+          <div className="flex flex-wrap items-center gap-3">
+            <TimezoneSelect
+              value={timezone}
+              onChange={(next) => {
+                setTimezone(next);
+                setTzSaved(false);
+                setTzError("");
+              }}
+            />
+            <Button type="submit" loading={tzSaving}>
+              Save
+            </Button>
+            {tzSaved && <Badge tone="brand">Saved</Badge>}
+          </div>
 
-      {/* Reminders */}
-      <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">Reminders</h2>
-          <p className="mt-0.5 text-sm text-slate-600">
-            Choose default timing and how you want to be notified before a task starts.
+          <p className="text-xs text-muted">
+            Current time in{" "}
+            <span className="font-medium text-ink">{timezone}</span>:{" "}
+            <span className="font-semibold tabular-nums text-ink-strong">
+              {nowPreview.isValid
+                ? nowPreview.toFormat("ccc, LLL d, yyyy · HH:mm")
+                : "—"}
+            </span>
           </p>
+        </form>
+      </Card>
+
+      {/* Reminders card */}
+      <Card solid className="space-y-5 p-6">
+        <div className="flex items-start gap-3">
+          <span className="rounded-xl bg-peach-100 p-2 text-ink-strong">
+            <BellIcon className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="font-display text-lg font-semibold text-ink-strong">
+              Reminders
+            </h2>
+            <p className="text-sm text-muted">
+              Choose default timing and how you want to be notified before a
+              task starts.
+            </p>
+          </div>
         </div>
 
         {remError && (
           <div
             role="alert"
-            className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2 text-sm text-coral-900"
           >
             {remError}
           </div>
@@ -267,17 +282,14 @@ export default function SettingsPage() {
         <form onSubmit={handleSaveReminders} className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <label
-                htmlFor="default-remind"
-                className="block text-sm font-medium text-slate-800"
-              >
+              <p className="text-sm font-medium text-ink-strong">
                 Default reminder time
-              </label>
-              <p className="text-xs text-slate-500">
+              </p>
+              <p className="text-xs text-muted">
                 Remind me X minutes before new tasks (0 = no reminder).
               </p>
             </div>
-            <input
+            <Input
               id="default-remind"
               type="number"
               min={0}
@@ -287,17 +299,18 @@ export default function SettingsPage() {
                 setDefaultRemind(e.target.value);
                 setRemSaved(false);
               }}
-              className="w-24 rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+              className="w-24"
             />
           </div>
 
-          <label className="flex items-center justify-between gap-4 border-t border-slate-100 pt-4">
+          <label className="flex cursor-pointer items-center justify-between gap-4 border-t border-sky-100 pt-4">
             <div>
-              <span className="block text-sm font-medium text-slate-800">
+              <span className="block text-sm font-medium text-ink-strong">
                 Email me reminders
               </span>
-              <span className="text-xs text-slate-500">
-                Sends one email per due task (prints DRY RUN to server console if SMTP is unset).
+              <span className="text-xs text-muted">
+                Sends one email per due task (prints DRY RUN to server console
+                if SMTP is unset).
               </span>
             </div>
             <input
@@ -307,94 +320,80 @@ export default function SettingsPage() {
                 setEmailReminders(e.target.checked);
                 setRemSaved(false);
               }}
-              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              className="h-4 w-4 rounded border-sky-300 text-brand-600"
             />
           </label>
 
           <div className="flex items-center gap-3">
-            <button
-              type="submit"
-              disabled={remSaving}
-              className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {remSaving ? "Saving..." : "Save reminder settings"}
-            </button>
-            {remSaved && (
-              <span className="text-sm font-medium text-emerald-600">Saved</span>
-            )}
+            <Button type="submit" loading={remSaving}>
+              Save reminder settings
+            </Button>
+            {remSaved && <Badge tone="brand">Saved</Badge>}
           </div>
         </form>
 
-        {/* Browser notification permission */}
-        <div className="border-t border-slate-100 pt-4">
+        <div className="border-t border-sky-100 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-medium text-slate-800">
-                Browser notifications{" "}
-                <span
-                  className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${notifBadgeClass}`}
-                >
-                  {notifLabel}
-                </span>
+              <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink-strong">
+                Browser notifications
+                <Badge tone={notifTone}>{notifLabel}</Badge>
               </p>
               {notifStatus === "denied" && (
-                <p className="mt-1 text-xs text-red-600">
-                  Blocked — allow notifications for localhost in your browser&apos;s site settings.
+                <p className="mt-1 text-xs text-coral-700">
+                  Blocked — allow notifications for localhost in your
+                  browser&apos;s site settings.
                 </p>
               )}
               {notifStatus === "unsupported" && (
-                <p className="mt-1 text-xs text-slate-500">
-                  Your browser does not support desktop notifications; in-app alerts still work.
+                <p className="mt-1 text-xs text-muted">
+                  Your browser does not support desktop notifications; in-app
+                  alerts still work.
                 </p>
               )}
             </div>
 
             {notifStatus === "default" && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={handleEnableNotifications}
-                className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
               >
                 Enable notifications
-              </button>
+              </Button>
             )}
           </div>
         </div>
 
-        {/* Test buttons */}
-        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
-          <button
-            type="button"
-            onClick={handleTestNotification}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
+        <div className="flex flex-wrap items-center gap-2 border-t border-sky-100 pt-4">
+          <Button variant="secondary" size="sm" onClick={handleTestNotification}>
             Send test notification
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={sendingTestEmail}
             onClick={handleTestEmail}
-            disabled={sendingTestEmail}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {sendingTestEmail ? "Sending..." : "Send test email"}
-          </button>
+            Send test email
+          </Button>
         </div>
 
         {testMessage && (
           <div
             role="status"
-            className={`rounded-md border px-3 py-2 text-xs font-medium ${
+            className={`rounded-xl border px-3.5 py-2 text-xs font-medium ${
               testMessage.tone === "error"
-                ? "border-red-200 bg-red-50 text-red-700"
+                ? "border-coral-300 bg-coral-50 text-coral-900"
                 : testMessage.tone === "success"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                  : "border-indigo-200 bg-indigo-50 text-indigo-800"
+                  ? "border-brand-200 bg-brand-50 text-brand-800"
+                  : "border-sky-300 bg-sky-50 text-ink"
             }`}
           >
             {testMessage.text}
           </div>
         )}
-      </section>
+      </Card>
     </main>
   );
 }

@@ -5,16 +5,35 @@ import {
   listCategoriesApi,
   updateCategoryApi,
 } from "../api/categories";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  PageHeader,
+  Skeleton,
+} from "../components/ui";
+import { CheckIcon, EditIcon, PlusIcon, TrashIcon } from "../components/ui/Icons";
 import { parseApiError } from "../utils/errors";
 
-const DEFAULT_COLOR = "#6366f1";
+// Seashell garnet afternoon palette swatches for NEW categories
+const PALETTE_SWATCHES = [
+  { hex: "#09a1a1", name: "Teal" },
+  { hex: "#5484a4", name: "Steel blue" },
+  { hex: "#f6c992", name: "Peach" },
+  { hex: "#f76c82", name: "Coral" },
+  { hex: "#d396a6", name: "Dusty rose" },
+  { hex: "#30525c", name: "Deep teal" },
+  { hex: "#acc0d3", name: "Sky" },
+];
+
+const DEFAULT_COLOR = PALETTE_SWATCHES[0].hex;
 
 export default function CategoriesPage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Create / edit form state
   const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState("");
   const [color, setColor] = useState(DEFAULT_COLOR);
@@ -104,199 +123,216 @@ export default function CategoriesPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Categories</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Organize your study blocks and tasks with color-coded categories.
-        </p>
-      </div>
+    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <PageHeader
+        title="Categories"
+        subtitle="Color-code your DSA, classes, revision, and rest blocks."
+      />
 
-      <form
-        onSubmit={handleSubmit}
-        className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-        noValidate
-      >
-        <h2 className="text-base font-semibold text-slate-900">
-          {editingId ? "Edit Category" : "New Category"}
+      <Card solid className="p-6">
+        <h2 className="font-display text-base font-semibold text-ink-strong">
+          {editingId ? "Edit category" : "New category"}
         </h2>
 
         {formError && (
           <div
             role="alert"
-            className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="mt-3 rounded-xl border border-coral-300 bg-coral-50 px-3.5 py-2 text-sm text-coral-900"
           >
             {formError}
           </div>
         )}
 
-        <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start">
-          <div className="flex-1">
-            <label
-              htmlFor="category-name"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Name
-            </label>
-            <input
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4" noValidate>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+            <Input
               id="category-name"
-              type="text"
-              required
+              label="Name"
               placeholder="e.g. System Design"
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
                 setFieldErrors((prev) => ({ ...prev, name: undefined }));
               }}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+              error={fieldErrors.name}
+              className="flex-1"
             />
-            {fieldErrors.name && (
-              <p className="mt-1 text-xs text-red-600">{fieldErrors.name}</p>
-            )}
+
+            <div className="flex gap-2">
+              <Button type="submit" loading={submitting}>
+                {!submitting && !editingId && <PlusIcon className="h-4 w-4" />}
+                {submitting
+                  ? "Saving..."
+                  : editingId
+                    ? "Save changes"
+                    : "Add category"}
+              </Button>
+              {editingId && (
+                <Button variant="secondary" onClick={resetForm}>
+                  Cancel
+                </Button>
+              )}
+            </div>
           </div>
 
           <div>
-            <label
-              htmlFor="category-color"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Color
-            </label>
-            <div className="mt-1 flex items-center gap-2">
-              <input
-                id="category-color"
-                type="color"
-                value={color}
-                onChange={(e) => {
-                  setColor(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, color: undefined }));
-                }}
-                className="h-9 w-12 cursor-pointer rounded border border-slate-300 bg-white p-0.5"
-              />
-              <span className="font-mono text-xs text-slate-600">{color}</span>
+            <p className="text-sm font-medium text-ink">Color</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {PALETTE_SWATCHES.map((swatch) => {
+                const selected =
+                  color.toLowerCase() === swatch.hex.toLowerCase();
+                return (
+                  <button
+                    key={swatch.hex}
+                    type="button"
+                    title={swatch.name}
+                    aria-label={`Select color ${swatch.name}`}
+                    onClick={() => {
+                      setColor(swatch.hex);
+                      setFieldErrors((prev) => ({ ...prev, color: undefined }));
+                    }}
+                    className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition hover:scale-110 ${
+                      selected
+                        ? "border-ink-strong ring-2 ring-brand-500 ring-offset-2"
+                        : "border-black/10"
+                    }`}
+                    style={{ backgroundColor: swatch.hex }}
+                  >
+                    {selected && (
+                      <CheckIcon
+                        className={`h-3.5 w-3.5 ${
+                          swatch.hex === "#f6c992" || swatch.hex === "#acc0d3"
+                            ? "text-ink-strong"
+                            : "text-white"
+                        }`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+
+              <label
+                className="ml-2 flex cursor-pointer items-center gap-2 rounded-xl border border-sky-300 bg-white px-2.5 py-1 text-xs font-medium text-ink hover:bg-sky-50"
+                title="Pick a custom color"
+              >
+                <input
+                  id="category-color"
+                  type="color"
+                  value={color}
+                  onChange={(e) => {
+                    setColor(e.target.value);
+                    setFieldErrors((prev) => ({ ...prev, color: undefined }));
+                  }}
+                  className="h-5 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
+                />
+                <span className="font-mono">{color}</span>
+              </label>
             </div>
             {fieldErrors.color && (
-              <p className="mt-1 text-xs text-red-600">{fieldErrors.color}</p>
+              <p className="mt-1 text-xs font-medium text-coral-700">
+                {fieldErrors.color}
+              </p>
             )}
           </div>
-
-          <div className="flex items-end gap-2 sm:pt-6">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {submitting
-                ? "Saving..."
-                : editingId
-                  ? "Save changes"
-                  : "Add category"}
-            </button>
-            {editingId && (
-              <button
-                type="button"
-                onClick={resetForm}
-                className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-        </div>
-      </form>
+        </form>
+      </Card>
 
       {error && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="flex items-center justify-between gap-4 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900"
         >
           <span>{error}</span>
-          <button
-            type="button"
-            onClick={loadCategories}
-            className="shrink-0 font-medium underline"
-          >
+          <Button variant="dangerOutline" size="sm" onClick={loadCategories}>
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-          Loading categories...
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Card key={i} className="space-y-3 p-5">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-8 w-full" />
+            </Card>
+          ))}
         </div>
       ) : categories.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-          No categories yet. Add one above to organize your study plan.
-        </div>
+        <EmptyState
+          title="No categories yet"
+          description="Add a category above to organize your study blocks with color."
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((category) => (
-            <article
+            <Card
               key={category.id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="flex flex-col justify-between p-5 transition hover:-translate-y-0.5 hover:shadow-(--shadow-lift)"
             >
               <div className="flex items-center gap-3">
                 <span
-                  className="h-4 w-4 shrink-0 rounded-full border border-black/10"
+                  className="h-5 w-5 shrink-0 rounded-full border border-black/10 shadow-xs"
                   style={{ backgroundColor: category.color }}
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <h3 className="truncate text-base font-semibold text-slate-900">
+                  <h3 className="truncate font-display text-base font-semibold text-ink-strong">
                     {category.name}
                   </h3>
-                  <p className="font-mono text-xs text-slate-500">
+                  <p className="font-mono text-xs text-muted">
                     {category.color}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4 border-t border-slate-100 pt-3">
+              <div className="mt-4 border-t border-sky-100 pt-3">
                 {confirmDeleteId === category.id ? (
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-red-700">
+                    <span className="text-xs font-medium text-coral-900">
                       Delete?
                     </span>
                     <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(null)}
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         disabled={deletingId === category.id}
-                        className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        onClick={() => setConfirmDeleteId(null)}
                       >
                         Cancel
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        loading={deletingId === category.id}
                         onClick={() => handleDelete(category.id)}
-                        disabled={deletingId === category.id}
-                        className="rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-60"
                       >
-                        {deletingId === category.id ? "Deleting..." : "Confirm"}
-                      </button>
+                        Confirm
+                      </Button>
                     </div>
                   </div>
                 ) : (
                   <div className="flex gap-2">
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => startEdit(category)}
-                      className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
                     >
+                      <EditIcon className="h-3.5 w-3.5" />
                       Edit
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="dangerOutline"
+                      size="sm"
                       onClick={() => setConfirmDeleteId(category.id)}
-                      className="rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50"
                     >
+                      <TrashIcon className="h-3.5 w-3.5" />
                       Delete
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
-            </article>
+            </Card>
           ))}
         </div>
       )}

@@ -2,6 +2,23 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { DateTime } from "luxon";
 import { getWeekSummaryApi } from "../api/summary";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  ProgressBar,
+  Skeleton,
+} from "../components/ui";
+import {
+  ChartIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ClockIcon,
+  SparkleIcon,
+} from "../components/ui/Icons";
 import { useAuth } from "../hooks/useAuth";
 import { parseApiError } from "../utils/errors";
 import {
@@ -55,176 +72,183 @@ export default function SummaryPage() {
     : 60;
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">
-            Weekly Summary
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {summary
-              ? formatWeekLabel(summary.weekStart, summary.weekEnd)
-              : formatWeekLabel(weekStart, addDays(weekStart, 6))}
-          </p>
-        </div>
-
-        <div className="inline-flex overflow-hidden rounded-md border border-slate-300 bg-white">
-          <button
-            type="button"
-            onClick={() => setWeekStart((prev) => addDays(prev, -7))}
-            className="border-r border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            ← Prev
-          </button>
-          <button
-            type="button"
-            onClick={() => setWeekStart(thisWeekStart)}
-            className="border-r border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            This week
-          </button>
-          <button
-            type="button"
-            onClick={() => setWeekStart((prev) => addDays(prev, 7))}
-            className="px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Next →
-          </button>
-        </div>
-      </div>
+    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <PageHeader
+        title="Weekly Summary"
+        subtitle={
+          summary
+            ? formatWeekLabel(summary.weekStart, summary.weekEnd)
+            : formatWeekLabel(weekStart, addDays(weekStart, 6))
+        }
+        actions={
+          <div className="inline-flex overflow-hidden rounded-xl border border-sky-200 bg-white/95 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setWeekStart((prev) => addDays(prev, -7))}
+              aria-label="Previous week"
+              className="flex cursor-pointer items-center border-r border-sky-100 px-2.5 py-2 text-ink hover:bg-sky-50"
+            >
+              <ChevronLeftIcon className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setWeekStart(thisWeekStart)}
+              className="cursor-pointer border-r border-sky-100 px-3 py-1.5 text-sm font-medium text-ink hover:bg-peach-50"
+            >
+              This week
+            </button>
+            <button
+              type="button"
+              onClick={() => setWeekStart((prev) => addDays(prev, 7))}
+              aria-label="Next week"
+              className="flex cursor-pointer items-center px-2.5 py-2 text-ink hover:bg-sky-50"
+            >
+              <ChevronRightIcon className="h-4 w-4" />
+            </button>
+          </div>
+        }
+      />
 
       {error && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="flex items-center justify-between gap-4 rounded-2xl border border-coral-300 bg-coral-50 px-4 py-3 text-sm text-coral-900"
         >
           <span>{error}</span>
-          <button
-            type="button"
-            onClick={loadSummary}
-            className="shrink-0 font-medium underline"
-          >
+          <Button variant="dangerOutline" size="sm" onClick={loadSummary}>
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
       {loading && !summary ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
-          Loading weekly summary...
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Card key={i} className="space-y-2 p-5">
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-8 w-24" />
+              </Card>
+            ))}
+          </div>
+          <Card className="p-6">
+            <Skeleton className="h-44 w-full" />
+          </Card>
         </div>
       ) : summary &&
         summary.totals.tasksPlanned === 0 &&
         summary.totals.tasksSkipped === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <h2 className="text-base font-semibold text-slate-900">
-            No tasks scheduled for this week
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Plan your study blocks in the calendar to track your weekly progress.
-          </p>
-          <Link
-            to={`/planner?date=${weekStart}&view=week`}
-            className="mt-4 inline-block rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-          >
-            Go to Planner
-          </Link>
-        </div>
+        <EmptyState
+          title="No tasks scheduled for this week"
+          description="Plan your study blocks in the calendar to track your weekly progress."
+          action={
+            <Link to={`/planner?date=${weekStart}&view=week`}>
+              <Button>Go to Planner</Button>
+            </Link>
+          }
+        />
       ) : (
         summary && (
           <>
-            {/* Top KPI cards */}
+            {/* Top stat cards */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                  Planned hours
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900">
+              <Card className="p-5 transition hover:-translate-y-0.5 hover:shadow-(--shadow-lift)">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    Planned
+                  </p>
+                  <span className="rounded-lg bg-sky-100 p-1.5 text-steel-700">
+                    <ClockIcon className="h-4 w-4" />
+                  </span>
+                </div>
+                <p className="mt-2 font-display text-2xl font-semibold text-ink-strong">
                   {formatDuration(summary.totals.plannedMinutes)}
                 </p>
                 {summary.totals.tasksSkipped > 0 && (
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-muted">
                     {summary.totals.tasksSkipped} skipped excluded
                   </p>
                 )}
-              </div>
+              </Card>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                  Done hours
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-emerald-600">
+              <Card className="p-5 transition hover:-translate-y-0.5 hover:shadow-(--shadow-lift)">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    Completed
+                  </p>
+                  <span className="rounded-lg bg-brand-50 p-1.5 text-brand-700">
+                    <CheckIcon className="h-4 w-4" />
+                  </span>
+                </div>
+                <p className="mt-2 font-display text-2xl font-semibold text-brand-700">
                   {formatDuration(summary.totals.doneMinutes)}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-muted">
                   Last week: {formatDuration(summary.previousWeek.doneMinutes)}
                 </p>
-              </div>
+              </Card>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                  Completion
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-indigo-600">
+              <Card className="p-5 transition hover:-translate-y-0.5 hover:shadow-(--shadow-lift)">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    Completion
+                  </p>
+                  <span className="rounded-lg bg-rose-50 p-1.5 text-rose-600">
+                    <ChartIcon className="h-4 w-4" />
+                  </span>
+                </div>
+                <p className="mt-2 font-display text-2xl font-semibold text-ink-strong">
                   {summary.totals.completionPct}%
                 </p>
-                <div
-                  className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100"
-                  role="progressbar"
-                  aria-valuenow={summary.totals.completionPct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
-                  <div
-                    className="h-full rounded-full bg-indigo-600 transition-all"
-                    style={{ width: `${summary.totals.completionPct}%` }}
-                  />
-                </div>
-                <p
-                  className={`mt-1.5 text-xs font-medium ${
-                    pctDiff > 0
-                      ? "text-emerald-600"
-                      : pctDiff < 0
-                        ? "text-red-600"
-                        : "text-slate-500"
-                  }`}
+                <ProgressBar
+                  value={summary.totals.completionPct}
+                  className="mt-2"
+                />
+                <Badge
+                  tone={pctDiff > 0 ? "brand" : pctDiff < 0 ? "coral" : "sky"}
+                  className="mt-2.5"
                 >
                   {pctDiff > 0 ? `+${pctDiff}%` : `${pctDiff}%`} vs last week
-                </p>
-              </div>
+                </Badge>
+              </Card>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                  Tasks done
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900">
+              <Card className="p-5 transition hover:-translate-y-0.5 hover:shadow-(--shadow-lift)">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    Tasks done
+                  </p>
+                  <span className="rounded-lg bg-peach-100 p-1.5 text-ink-strong">
+                    <SparkleIcon className="h-4 w-4" />
+                  </span>
+                </div>
+                <p className="mt-2 font-display text-2xl font-semibold text-ink-strong">
                   {summary.totals.tasksDone} / {summary.totals.tasksPlanned}
                 </p>
                 {summary.bestDay && (
-                  <p className="mt-1 text-xs text-slate-500">
-                    Best day:{" "}
-                    <span className="font-medium text-indigo-600">
+                  <p className="mt-1 text-xs text-muted">
+                    Best:{" "}
+                    <span className="font-semibold text-ink-strong">
                       {DateTime.fromISO(summary.bestDay.date).toFormat("ccc d")}
                     </span>{" "}
                     ({formatDuration(summary.bestDay.doneMinutes)})
                   </p>
                 )}
-              </div>
+              </Card>
             </div>
 
-            {/* By day mini bar chart (Mon-Sun) */}
-            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            {/* By day mini bar chart */}
+            <Card className="p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-slate-900">
+                <h2 className="font-display text-base font-semibold text-ink-strong">
                   By day
                 </h2>
-                <div className="flex items-center gap-4 text-xs text-slate-500">
+                <div className="flex items-center gap-4 text-xs text-muted">
                   <span className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-indigo-100" />
+                    <span className="h-2.5 w-2.5 rounded-sm bg-sky-200" />
                     Planned
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-indigo-600" />
+                    <span className="h-2.5 w-2.5 rounded-sm bg-brand-600" />
                     Done
                   </span>
                 </div>
@@ -244,48 +268,48 @@ export default function SummaryPage() {
                   return (
                     <div
                       key={day.date}
-                      className={`flex flex-col items-center rounded-lg p-2 ${
-                        isBest ? "bg-indigo-50/70 ring-1 ring-indigo-200" : ""
+                      className={`flex flex-col items-center rounded-xl p-2 transition ${
+                        isBest ? "bg-peach-50/90 ring-1 ring-peach-300" : ""
                       }`}
                     >
-                      <div className="relative flex h-36 w-full max-w-[44px] items-end justify-center overflow-hidden rounded-md bg-slate-50">
+                      <div className="relative flex h-36 w-full max-w-[44px] items-end justify-center overflow-hidden rounded-lg bg-sky-50">
                         <div
-                          className="absolute inset-x-0 bottom-0 rounded-md bg-indigo-100 transition-all"
+                          className="absolute inset-x-0 bottom-0 rounded-lg bg-sky-200 transition-all duration-700 ease-out"
                           style={{ height: `${plannedPct}%` }}
                           title={`Planned: ${formatDuration(day.plannedMinutes)}`}
                         />
                         <div
-                          className="absolute inset-x-0 bottom-0 rounded-md bg-indigo-600 transition-all"
+                          className="absolute inset-x-0 bottom-0 rounded-lg bg-brand-600 transition-all duration-700 ease-out"
                           style={{ height: `${donePct}%` }}
                           title={`Done: ${formatDuration(day.doneMinutes)}`}
                         />
                       </div>
 
-                      <p className="mt-2 text-xs font-semibold text-slate-800">
+                      <p className="mt-2 text-xs font-semibold text-ink-strong">
                         {dt.toFormat("ccc")}
                       </p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] tabular-nums text-muted">
                         {formatDuration(day.doneMinutes)}
                       </p>
                       {isBest && (
-                        <span className="mt-1 rounded-full bg-indigo-600 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                        <Badge tone="peach" className="mt-1 px-1.5 py-0 text-[9px]">
                           Best
-                        </span>
+                        </Badge>
                       )}
                     </div>
                   );
                 })}
               </div>
-            </section>
+            </Card>
 
-            {/* By category breakdown */}
-            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-base font-semibold text-slate-900">
+            {/* By category */}
+            <Card className="p-6">
+              <h2 className="font-display text-base font-semibold text-ink-strong">
                 By category
               </h2>
 
               {summary.byCategory.length === 0 ? (
-                <p className="mt-3 text-sm text-slate-500">
+                <p className="mt-3 text-sm text-muted">
                   No planned categories this week.
                 </p>
               ) : (
@@ -296,7 +320,7 @@ export default function SummaryPage() {
                       className="space-y-1.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <span className="flex items-center gap-2 font-medium text-slate-900">
+                        <span className="flex items-center gap-2 font-medium text-ink-strong">
                           <span
                             className="h-3 w-3 shrink-0 rounded-full border border-black/10"
                             style={{ backgroundColor: cat.color }}
@@ -304,29 +328,24 @@ export default function SummaryPage() {
                           />
                           {cat.name}
                         </span>
-                        <span className="text-xs text-slate-600">
+                        <span className="text-xs tabular-nums text-muted">
                           {formatDuration(cat.doneMinutes)} /{" "}
                           {formatDuration(cat.plannedMinutes)} ·{" "}
-                          <span className="font-semibold text-slate-900">
+                          <span className="font-semibold text-ink-strong">
                             {cat.completionPct}%
                           </span>
                         </span>
                       </div>
 
-                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-full rounded-full transition-all"
-                          style={{
-                            width: `${cat.completionPct}%`,
-                            backgroundColor: cat.color,
-                          }}
-                        />
-                      </div>
+                      <ProgressBar
+                        value={cat.completionPct}
+                        color={cat.color || "#D396A6"}
+                      />
                     </li>
                   ))}
                 </ul>
               )}
-            </section>
+            </Card>
           </>
         )
       )}
