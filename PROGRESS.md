@@ -1,9 +1,9 @@
-# Phase E Progress — Remove Study Hours, Settings Page & Reminders
+# Visual Redesign Progress — Seashell Garnet Afternoon
 
-- [x] 1. Remove Study hours feature (client UI, server routes/services, Prisma drop models, simplify `findFreeSlots` to 06:00–24:00)
-- [x] 2. Settings page (`/settings`, Navbar link, `User.defaultRemindBeforeMin` + `User.emailReminders` migration & `PATCH /api/auth/me`)
-- [x] 3. Reminder logic (`reminder.service.js` pure `getDueReminders`, `GET /api/reminders/due`, `POST /api/reminders/test-email`)
-- [x] 4. Email reminders (`mail.service.js` with Nodemailer + DRY RUN, `reminderScheduler.js` 60s `setInterval`, reset `reminderSentAt`)
-- [x] 5. Browser reminders (`ReminderProvider` global polling, Notification, Web Audio beep, corner alert card, snooze/localStorage)
-- [x] 6. Jest tests (fixed dates for `getDueReminders` and scheduler with mocked mail service)
-- [x] 7. Final check: run `npm --prefix server test` and `npm --prefix client run build`, verify checklist
+- [x] 1. Design system (`index.html` fonts, `index.css` tokens & animations, `components/ui/*` kit + contrast check)
+- [x] 2. `AnimatedBackground.jsx` (CSS drift + rAF scroll parallax + `prefers-reduced-motion`)
+- [ ] 3. App shell & navigation (desktop left sidebar, mobile bottom tab bar, page transitions)
+- [ ] 4. Login & Register split layout (pitch + inline SVG planner + show-password toggle)
+- [ ] 5. Planner polish (header, peach today / sky weekend, task blocks, coral now line, 7-day cards, modal, Categories palette swatches)
+- [ ] 6. Dashboard, Summary, Categories, Settings polish (ProgressRing, Next up countdown, skeletons, empty states, micro-interactions)
+- [ ] 7. Final check: run `npm --prefix client run build` once, verify checklist, tick `PROGRESS.md`
