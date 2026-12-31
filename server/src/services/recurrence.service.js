@@ -102,14 +102,6 @@ async function resolveUserTimezone(userId, providedTimezone) {
 async function ensureHorizon(userId, options = {}) {
   const timezone = await resolveUserTimezone(userId, options.userTimezone);
   const today = options.today || getTodayInUserTimezone(timezone);
-
-  if (
-    data.startDate !== undefined &&
-    data.startDate !== existing.startDate &&
-    data.startDate < today
-  ) {
-    throw new AppError(400, PAST_DATE_MESSAGE);
-  }
   const horizonEnd = addDaysToDateStr(today, HORIZON_DAYS);
   const rangeEnd =
     options.untilDate && options.untilDate > horizonEnd
@@ -433,14 +425,6 @@ async function deleteRecurrence(userId, recurrenceId, options = {}) {
   const existing = await findOwnedRecurrence(userId, recurrenceId);
   const timezone = await resolveUserTimezone(userId, options.userTimezone);
   const today = options.today || getTodayInUserTimezone(timezone);
-
-  if (
-    data.startDate !== undefined &&
-    data.startDate !== existing.startDate &&
-    data.startDate < today
-  ) {
-    throw new AppError(400, PAST_DATE_MESSAGE);
-  }
   const yesterday = addDaysToDateStr(today, -1);
 
   await prisma.$transaction(async (tx) => {

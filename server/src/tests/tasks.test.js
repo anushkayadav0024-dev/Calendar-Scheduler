@@ -99,9 +99,10 @@ describe("task rules (future DONE blocking & duplicate prevention)", () => {
       { userTimezone: USER_TZ }
     );
 
-    const { task: pastTask } = await taskService.createTask(
-      userId,
-      {
+    // Seed existing past task directly since creating new tasks on past days is blocked
+    const pastTask = await prisma.task.create({
+      data: {
+        userId,
         title: "Yesterday Revision",
         date: yesterdayStr,
         startTime: "11:00",
@@ -109,8 +110,7 @@ describe("task rules (future DONE blocking & duplicate prevention)", () => {
         status: "PENDING",
         remindBeforeMin: 10,
       },
-      { userTimezone: USER_TZ }
-    );
+    });
 
     const todayDone = await taskService.updateTask(
       userId,

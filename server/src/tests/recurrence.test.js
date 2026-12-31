@@ -64,6 +64,41 @@ describe("recurrence DB lifecycle (fixed clock)", () => {
     await prisma.$disconnect();
   });
 
+  test("ensureHorizon creates missing rows across the 28-day horizon and second call creates none", async () => {
+    const recurrence = await prisma.recurrence.create({
+      data: {
+        userId,
+        title: "Morning Review",
+        startTime: "08:00",
+        endTime: "09:00",
+        daysOfWeek: "1,3,5",
+        startDate: "2027-02-26", // Friday in the past relative to FIXED_TODAY
+        remindBeforeMin: 10,
+      },
+    });
+
+    const firstRun = await ensureHorizon(userId, {
+      userTimezone: USER_TZ,
+      today: FIXED_TODAY,
+    });
+    expect(firstRun.createdCount).toBeGreaterThan(0);
+
+    const created = await prisma.task.findMany({
+      where: { userId, recurrenceId: recurrence.id },
+      orderBy: { date: "asc" },
+    });
+    expect(created.length).toBe(firstRun.createdCount);
+    expect(created.every((t) => t.status === "PENDING")).toBe(true);
+    expect(created.every((t) => t.date >= FIXED_TODAY)).toBe(true);
+    expect(created[created.length - 1].date <= "2027-03-29").toBe(true);
+
+    const secondRun = await ensureHorizon(userId, {
+      userTimezone: USER_TZ,
+      today: FIXED_TODAY,
+    });
+    expect(secondRun.createdCount).toBe(0);
+  });
+
   test("ensureHorizon is idempotent and does not regenerate a deleted (SKIPPED) occurrence", async () => {
     const { recurrence } = await createRecurrence(
       userId,

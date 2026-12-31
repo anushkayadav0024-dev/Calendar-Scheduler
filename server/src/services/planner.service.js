@@ -156,11 +156,15 @@ async function getOverview(userId, options = {}) {
   const startDate = options.date || today;
   const endDate = addDaysToDateStr(startDate, 6);
 
-  await ensureHorizon(userId, {
-    userTimezone: options.userTimezone,
-    today,
-    untilDate: endDate,
-  });
+  try {
+    await ensureHorizon(userId, {
+      userTimezone: options.userTimezone,
+      today,
+      untilDate: endDate,
+    });
+  } catch (err) {
+    console.error("ensureHorizon failed in getOverview:", err);
+  }
 
   const pastStart = addDaysToDateStr(today, -7);
   const pastEnd = addDaysToDateStr(today, -1);

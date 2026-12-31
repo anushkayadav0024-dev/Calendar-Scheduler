@@ -62,10 +62,14 @@ async function assertOwnedCategory(userId, categoryId) {
 }
 
 async function listTasks(userId, { from, to }, options = {}) {
-  await ensureHorizon(userId, {
-    userTimezone: options.userTimezone,
-    untilDate: to,
-  });
+  try {
+    await ensureHorizon(userId, {
+      userTimezone: options.userTimezone,
+      untilDate: to,
+    });
+  } catch (err) {
+    console.error("ensureHorizon failed in listTasks:", err);
+  }
 
   return prisma.task.findMany({
     where: {
