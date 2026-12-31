@@ -6,7 +6,8 @@ const FALLBACK_COLOR = "#09A1A1";
 
 export default function TaskBlock({
   layout,
-  isFuture,
+  canComplete = true,
+  disabledReason = null,
   onClick,
   onToggleDone,
   toggling,
@@ -74,28 +75,28 @@ export default function TaskBlock({
           {onToggleDone && (
             <button
               type="button"
-              disabled={toggling || isFuture}
+              disabled={toggling || (!isDone && !canComplete)}
               onClick={(e) => {
                 e.stopPropagation();
-                if (isFuture) return;
+                if (!isDone && !canComplete) return;
                 onToggleDone(task);
               }}
               title={
-                isFuture
-                  ? "You can mark this done on the day"
+                !isDone && !canComplete
+                  ? disabledReason || "Not started yet"
                   : isDone
                     ? "Mark as pending"
                     : "Mark as done"
               }
               aria-label={
-                isFuture
-                  ? "You can mark this done on the day"
+                !isDone && !canComplete
+                  ? disabledReason || "Not started yet"
                   : isDone
                     ? "Mark as pending"
                     : "Mark as done"
               }
               className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border transition ${
-                isFuture
+                !isDone && !canComplete
                   ? "cursor-not-allowed border-sky-300 bg-sky-50 text-transparent opacity-65 dark:border-[#30525C] dark:bg-[#1A333A]"
                   : isDone
                     ? "check-pop border-brand-600 bg-brand-600 text-white dark:border-[#09A1A1] dark:bg-[#09A1A1] dark:text-[#0B1F24]"

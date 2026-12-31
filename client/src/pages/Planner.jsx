@@ -12,14 +12,15 @@ import UnfinishedCard from "../components/planner/UnfinishedCard";
 import WeekGrid from "../components/planner/WeekGrid";
 import { Button, PageHeader, Skeleton, Toast } from "../components/ui";
 import { useAuth } from "../hooks/useAuth";
+import { useNowClock } from "../hooks/useNowClock";
 import { parseApiError } from "../utils/errors";
 import {
   addDays,
+  checkCanMarkDone,
   formatRangeLabel,
   getRollingWeekDates,
   getTodayStr,
   getWeekDates,
-  isFutureDate,
   isPastDate,
   layoutDayTasks,
   timeToMinutes,
@@ -36,6 +37,7 @@ export default function PlannerPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const timezone = user?.timezone;
+  const now = useNowClock(timezone);
   const todayStr = getTodayStr(timezone);
   const queryDate = searchParams.get("date");
   const queryView = searchParams.get("view");
@@ -254,8 +256,15 @@ export default function PlannerPage() {
   }
 
   async function handleToggleDone(task) {
-    if (isFutureDate(task.date, todayStr)) return;
-    const nextStatus = task.status === "DONE" ? "PENDING" : "DONE";
+    const isDone = task.status === "DONE";
+    if (!isDone) {
+      const doneCheck = checkCanMarkDone(task, now, timezone);
+      if (!doneCheck.allowed) {
+        showToast(doneCheck.reason, "warning");
+        return;
+      }
+    }
+    const nextStatus = isDone ? "PENDING" : "DONE";
     setTogglingId(task.id);
     setError("");
     try {
@@ -281,17 +290,20 @@ export default function PlannerPage() {
       readyToScroll={loadedRangeKey === rangeKey}
       onEmptySlotClick={openNewTaskModal}
       renderDayContent={(date) => {
-        const isFuture = isFutureDate(date, todayStr);
-        return layoutDayTasks(tasksByDate.get(date) || []).map((layout) => (
-          <TaskBlock
-            key={layout.task.id}
-            layout={layout}
-            isFuture={isFuture}
-            onClick={openEditTaskModal}
-            onToggleDone={handleToggleDone}
-            toggling={togglingId === layout.task.id}
-          />
-        ));
+        return layoutDayTasks(tasksByDate.get(date) || []).map((layout) => {
+          const doneCheck = checkCanMarkDone(layout.task, now, timezone);
+          return (
+            <TaskBlock
+              key={layout.task.id}
+              layout={layout}
+              canComplete={doneCheck.allowed}
+              disabledReason={doneCheck.reason}
+              onClick={openEditTaskModal}
+              onToggleDone={handleToggleDone}
+              toggling={togglingId === layout.task.id}
+            />
+          );
+        });
       }}
     />
   );
@@ -363,7 +375,8 @@ export default function PlannerPage() {
             key={anchorDate}
             date={anchorDate}
             todayStr={todayStr}
-            isFuture={isFutureDate(anchorDate, todayStr)}
+            now={now}
+            timezone={timezone}
             tasks={tasksByDate.get(anchorDate) || []}
             onTaskClick={openEditTaskModal}
             onToggleDone={handleToggleDone}
@@ -381,6 +394,8 @@ export default function PlannerPage() {
           initialValues={modalInitialValues}
           categories={categories}
           todayStr={todayStr}
+          now={now}
+          timezone={timezone}
           defaultRemindBeforeMin={user?.defaultRemindBeforeMin ?? 10}
           onClose={() => setModalOpen(false)}
           onSaved={handleTaskSaved}

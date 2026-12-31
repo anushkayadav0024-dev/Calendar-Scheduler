@@ -3,8 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { getDueRemindersApi } from "../api/reminders";
 import { updateTaskApi } from "../api/tasks";
 import { useAuth } from "../hooks/useAuth";
-import { getTodayStr, isFutureDate } from "../utils/time";
-import { Button } from "./ui";
+import { useNowClock } from "../hooks/useNowClock";
+import { parseApiError } from "../utils/errors";
+import { checkCanMarkDone } from "../utils/time";
+import { Button, Toast } from "./ui";
 import { BellIcon, BellOffIcon } from "./ui/Icons";
 
 const SHOWN_KEY = "planner_reminders_shown_v1";
@@ -92,13 +94,28 @@ function showBrowserNotification(reminder) {
 export default function ReminderProvider({ children }) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const todayStr = getTodayStr(user?.timezone);
+  const timezone = user?.timezone;
+  const now = useNowClock(timezone);
 
   const [alerts, setAlerts] = useState([]);
   const [muted, setMuted] = useState(readMuted);
   const [busyId, setBusyId] = useState(null);
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
+
+  const showToast = useCallback((message, tone = "error") => {
+    setToast({ message, tone });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 4000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const toggleMute = useCallback(() => {
     setMuted((prev) => {
@@ -203,16 +220,24 @@ export default function ReminderProvider({ children }) {
   }
 
   async function markDone(reminder) {
-    if (reminder.isTest || isFutureDate(reminder.date, todayStr)) {
+    if (reminder.isTest) {
       dismissAlert(reminder);
+      return;
+    }
+    const doneCheck = checkCanMarkDone(reminder, now, timezone);
+    if (!doneCheck.allowed) {
+      showToast(doneCheck.reason, "warning");
       return;
     }
     setBusyId(reminder.taskId);
     try {
       await updateTaskApi(reminder.taskId, { status: "DONE" });
       dismissAlert(reminder);
-    } catch {
-      dismissAlert(reminder);
+    } catch (err) {
+      showToast(
+        parseApiError(err, "Could not mark task done.").message,
+        "error"
+      );
     } finally {
       setBusyId(null);
     }
@@ -228,8 +253,10 @@ export default function ReminderProvider({ children }) {
         >
           {alerts.map((reminder) => {
             const key = reminderKey(reminder);
-            const canMarkDone =
-              !reminder.isTest && !isFutureDate(reminder.date, todayStr);
+            const doneCheck = reminder.isTest
+              ? { allowed: false, reason: "Test notification" }
+              : checkCanMarkDone(reminder, now, timezone);
+            const showMarkDone = !reminder.isTest;
 
             return (
               <div
@@ -270,10 +297,15 @@ export default function ReminderProvider({ children }) {
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
-                  {canMarkDone && (
+                  {showMarkDone && (
                     <Button
                       size="sm"
                       loading={busyId === reminder.taskId}
+                      disabled={!doneCheck.allowed}
+                      title={!doneCheck.allowed ? doneCheck.reason : undefined}
+                      aria-label={
+                        !doneCheck.allowed ? doneCheck.reason : "Mark done"
+                      }
                       onClick={() => markDone(reminder)}
                     >
                       Mark done
@@ -308,6 +340,13 @@ export default function ReminderProvider({ children }) {
             );
           })}
         </div>
+      )}
+      {toast && (
+        <Toast
+          message={toast.message}
+          tone={toast.tone}
+          onDismiss={() => setToast(null)}
+        />
       )}
     </>
   );

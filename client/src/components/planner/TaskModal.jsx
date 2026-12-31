@@ -12,7 +12,12 @@ import {
   updateTaskApi,
 } from "../../api/tasks";
 import { parseApiError } from "../../utils/errors";
-import { isPastDate, minutesToTime, timeToMinutes } from "../../utils/time";
+import {
+  checkCanMarkDone,
+  isPastDate,
+  minutesToTime,
+  timeToMinutes,
+} from "../../utils/time";
 import { Button, Input, Modal, Select, Textarea } from "../ui";
 import { RepeatIcon, SparkleIcon, TrashIcon, WarningIcon } from "../ui/Icons";
 
@@ -160,6 +165,8 @@ export default function TaskModal({
   initialValues,
   categories,
   todayStr,
+  now,
+  timezone,
   defaultRemindBeforeMin = 10,
   onClose,
   onSaved,
@@ -300,16 +307,21 @@ export default function TaskModal({
     };
   }, [form.date, form.startTime, form.endTime, form.status, task?.id]);
 
-  const isFutureDate = Boolean(form.date && todayStr && form.date > todayStr);
+  const doneCheck = checkCanMarkDone(
+    { date: form.date, startTime: form.startTime },
+    now,
+    timezone
+  );
+  const cannotMarkDone = !doneCheck.allowed;
   const wasDoneMovedToFuture =
-    isEditing && task?.status === "DONE" && isFutureDate;
+    isEditing && task?.status === "DONE" && cannotMarkDone;
 
-  // If the user moves a DONE task to a future date, automatically reset status to PENDING
+  // If the user changes date/startTime so the start is now in the future, reset DONE -> PENDING
   useEffect(() => {
-    if (isFutureDate && form.status === "DONE") {
+    if (cannotMarkDone && form.status === "DONE") {
       setForm((prev) => ({ ...prev, status: "PENDING" }));
     }
-  }, [isFutureDate, form.status]);
+  }, [cannotMarkDone, form.status]);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -760,7 +772,7 @@ export default function TaskModal({
                   className="mt-1 w-full rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm text-ink-strong focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none dark:border-[#628490] dark:bg-[#1A333A] dark:text-[#F4F1EA] dark:focus:border-[#ACC0D3] dark:focus:ring-[#ACC0D3]/30"
                 >
                   {STATUS_OPTIONS.map((opt) => {
-                    const disableDone = opt.value === "DONE" && isFutureDate;
+                    const disableDone = opt.value === "DONE" && cannotMarkDone;
                     return (
                       <option
                         key={opt.value}
@@ -768,16 +780,16 @@ export default function TaskModal({
                         disabled={disableDone}
                       >
                         {opt.label}
-                        {disableDone ? " (available on the day)" : ""}
+                        {disableDone ? ` (${doneCheck.reason})` : ""}
                       </option>
                     );
                   })}
                 </select>
-                {isFutureDate && (
+                {cannotMarkDone && (
                   <p className="mt-1 text-xs text-muted dark:text-[#ACC0D3]">
                     {wasDoneMovedToFuture
-                      ? "Moved to a future date — status will reset to Pending."
-                      : "You can mark this done on the day."}
+                      ? "Moved to a future start time — status will reset to Pending."
+                      : doneCheck.reason}
                   </p>
                 )}
               </div>

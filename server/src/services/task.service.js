@@ -8,10 +8,25 @@ const {
   timesOverlap,
 } = require("./conflict.service");
 const { ensureHorizon } = require("./recurrence.service");
+const {
+  FUTURE_DONE_MESSAGE,
+  resolveNowInZone,
+  checkCanMarkDone,
+} = require("../utils/dateTime");
 
-const FUTURE_DONE_MESSAGE =
-  "You can only complete tasks scheduled for today or earlier.";
 const PAST_DATE_MESSAGE = "You can't schedule tasks on past days.";
+
+function resolveEffectiveNow(options, timezone) {
+  if (options.now) {
+    return resolveNowInZone(options.now, timezone);
+  }
+  if (options.today) {
+    return DateTime.fromISO(`${options.today}T23:59`, {
+      zone: timezone || "UTC",
+    });
+  }
+  return resolveNowInZone(undefined, timezone);
+}
 
 function getTodayInUserTimezone(timezone) {
   return DateTime.now()
@@ -92,14 +107,22 @@ async function createTask(userId, data, options = {}) {
     select: { timezone: true, defaultRemindBeforeMin: true },
   });
   const timezone = options.userTimezone || userDefaults?.timezone || "UTC";
-  const today = options.today || getTodayInUserTimezone(timezone);
+  const now = resolveEffectiveNow(options, timezone);
+  const today = options.today || now.toISODate();
 
   if (data.date < today) {
     throw new AppError(400, PAST_DATE_MESSAGE);
   }
 
-  if (data.status === "DONE" && data.date > today) {
-    throw new AppError(400, FUTURE_DONE_MESSAGE);
+  if (data.status === "DONE") {
+    const doneCheck = checkCanMarkDone(
+      { date: data.date, startTime: data.startTime },
+      now,
+      timezone
+    );
+    if (!doneCheck.allowed) {
+      throw new AppError(400, doneCheck.reason);
+    }
   }
 
   const remindBeforeMin =
@@ -156,23 +179,30 @@ async function updateTask(userId, taskId, data, options = {}) {
   }
 
   const timezone = await resolveUserTimezone(userId, options.userTimezone);
-  const today = options.today || getTodayInUserTimezone(timezone);
+  const now = resolveEffectiveNow(options, timezone);
+  const today = options.today || now.toISODate();
 
   // Reject changing a task's date to a past day (status updates on existing past tasks stay allowed)
   if (data.date !== undefined && data.date !== existing.date && data.date < today) {
     throw new AppError(400, PAST_DATE_MESSAGE);
   }
 
-  // Reject explicitly setting DONE on a future date
-  if (data.status === "DONE" && nextDate > today) {
-    throw new AppError(400, FUTURE_DONE_MESSAGE);
+  const doneCheck = checkCanMarkDone(
+    { date: nextDate, startTime: nextStart },
+    now,
+    timezone
+  );
+
+  // Reject explicitly setting DONE before the task's start moment (changing to PENDING/SKIPPED is always allowed)
+  if (data.status === "DONE" && !doneCheck.allowed) {
+    throw new AppError(400, doneCheck.reason);
   }
 
-  // If a DONE task is moved to a future date without explicitly setting status,
-  // automatically reset it to PENDING.
+  // If a DONE task's date or startTime changes so its start is now in the future,
+  // automatically reset its status to PENDING.
   const shouldResetToPending =
     existing.status === "DONE" &&
-    nextDate > today &&
+    !doneCheck.allowed &&
     data.status === undefined;
 
   const timeOrDateChanged =
@@ -245,15 +275,23 @@ async function moveTask(
   }
 
   const timezone = await resolveUserTimezone(userId, options.userTimezone);
-  const today = options.today || getTodayInUserTimezone(timezone);
+  const now = resolveEffectiveNow(options, timezone);
+  const today = options.today || now.toISODate();
 
   if (date < today) {
     throw new AppError(400, PAST_DATE_MESSAGE);
   }
 
-  // Moving a DONE task to a future date resets its status to PENDING
+  // Moving a DONE task so its start moment is now in the future resets its status to PENDING
+  const doneCheck = checkCanMarkDone(
+    { date, startTime: nextStart },
+    now,
+    timezone
+  );
   const nextStatus =
-    existing.status === "DONE" && date > today ? "PENDING" : existing.status;
+    existing.status === "DONE" && !doneCheck.allowed
+      ? "PENDING"
+      : existing.status;
 
   const task = await prisma.task.update({
     where: { id: existing.id },

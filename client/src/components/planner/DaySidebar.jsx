@@ -1,14 +1,15 @@
 import { useRef, useState } from "react";
 import { copyDayApi, moveUnfinishedApi } from "../../api/tasks";
 import { parseApiError } from "../../utils/errors";
-import { addDays } from "../../utils/time";
+import { addDays, checkCanMarkDone } from "../../utils/time";
 import { Button, Card } from "../ui";
 import { CheckIcon, RepeatIcon } from "../ui/Icons";
 
 export default function DaySidebar({
   date,
   todayStr,
-  isFuture,
+  now,
+  timezone,
   tasks,
   onTaskClick,
   onToggleDone,
@@ -168,6 +169,8 @@ export default function DaySidebar({
           {tasks.map((task) => {
             const isDone = task.status === "DONE";
             const isSkipped = task.status === "SKIPPED";
+            const doneCheck = checkCanMarkDone(task, now, timezone);
+            const blocked = !isDone && !doneCheck.allowed;
             return (
               <li
                 key={task.id}
@@ -179,21 +182,19 @@ export default function DaySidebar({
                   type="button"
                   role="checkbox"
                   aria-checked={isDone}
-                  disabled={togglingId === task.id || isFuture}
-                  title={
-                    isFuture ? "You can mark this done on the day" : undefined
-                  }
+                  disabled={togglingId === task.id || blocked}
+                  title={blocked ? doneCheck.reason : undefined}
                   onClick={() => {
-                    if (isFuture) return;
+                    if (blocked) return;
                     onToggleDone(task);
                   }}
                   aria-label={
-                    isFuture
-                      ? "You can mark this done on the day"
+                    blocked
+                      ? doneCheck.reason
                       : `Mark ${task.title} as ${isDone ? "pending" : "done"}`
                   }
                   className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border transition ${
-                    isFuture
+                    blocked
                       ? "cursor-not-allowed border-sky-300 bg-sky-50 text-transparent opacity-60 dark:border-[#30525C] dark:bg-[#1A333A]"
                       : isDone
                         ? "check-pop border-brand-600 bg-brand-600 text-white dark:border-[#09A1A1] dark:bg-[#09A1A1] dark:text-[#0B1F24]"

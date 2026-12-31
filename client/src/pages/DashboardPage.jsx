@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { DateTime } from "luxon";
 import { getPlannerOverviewApi } from "../api/planner";
@@ -13,6 +13,7 @@ import {
   EmptyState,
   ProgressRing,
   Skeleton,
+  Toast,
 } from "../components/ui";
 import {
   ChartIcon,
@@ -21,12 +22,12 @@ import {
   RepeatIcon,
 } from "../components/ui/Icons";
 import { useAuth } from "../hooks/useAuth";
+import { useNowClock } from "../hooks/useNowClock";
 import { parseApiError } from "../utils/errors";
 import {
+  checkCanMarkDone,
   formatDuration,
-  getCurrentMinutes,
   getTodayStr,
-  isFutureDate,
   timeToMinutes,
 } from "../utils/time";
 
@@ -55,6 +56,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const timezone = user?.timezone;
+  const now = useNowClock(timezone);
   const todayStr = getTodayStr(timezone);
   const todayLabel = DateTime.fromISO(todayStr).toFormat("cccc, LLL d, yyyy");
 
@@ -66,6 +68,20 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [togglingId, setTogglingId] = useState(null);
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  const showToast = useCallback((message, tone = "error") => {
+    setToast({ message, tone });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 4000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -103,15 +119,24 @@ export default function DashboardPage() {
   }, [loadDashboard]);
 
   async function handleToggleDone(task) {
-    if (isFutureDate(task.date, todayStr)) return;
-    const nextStatus = task.status === "DONE" ? "PENDING" : "DONE";
+    const isDone = task.status === "DONE";
+    if (!isDone) {
+      const doneCheck = checkCanMarkDone(task, now, timezone);
+      if (!doneCheck.allowed) {
+        showToast(doneCheck.reason, "warning");
+        return;
+      }
+    }
+    const nextStatus = isDone ? "PENDING" : "DONE";
     setTogglingId(task.id);
     setError("");
     try {
       await updateTaskApi(task.id, { status: nextStatus });
       await loadDashboard();
     } catch (err) {
-      setError(parseApiError(err, "Could not update task status.").message);
+      const msg = parseApiError(err, "Could not update task status.").message;
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setTogglingId(null);
     }
@@ -122,13 +147,16 @@ export default function DashboardPage() {
   const progressPct =
     totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
-  const nowMinutes = getCurrentMinutes(timezone);
+  const nowMinutes = now.hour * 60 + now.minute;
   const nextUpTask =
     tasks.find(
       (t) => t.status === "PENDING" && timeToMinutes(t.endTime) > nowMinutes
     ) ||
     tasks.find((t) => t.status === "PENDING") ||
     null;
+  const nextUpDoneCheck = nextUpTask
+    ? checkCanMarkDone(nextUpTask, now, timezone)
+    : { allowed: false, reason: null };
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
@@ -188,6 +216,13 @@ export default function DashboardPage() {
               <Button
                 size="sm"
                 loading={togglingId === nextUpTask.id}
+                disabled={!nextUpDoneCheck.allowed}
+                title={!nextUpDoneCheck.allowed ? nextUpDoneCheck.reason : undefined}
+                aria-label={
+                  !nextUpDoneCheck.allowed
+                    ? nextUpDoneCheck.reason
+                    : `Mark ${nextUpTask.title} as done`
+                }
                 onClick={() => handleToggleDone(nextUpTask)}
               >
                 <CheckIcon className="h-3.5 w-3.5" />
@@ -297,7 +332,8 @@ export default function DashboardPage() {
             {tasks.map((task) => {
               const isDone = task.status === "DONE";
               const isSkipped = task.status === "SKIPPED";
-              const isFuture = isFutureDate(task.date, todayStr);
+              const doneCheck = checkCanMarkDone(task, now, timezone);
+              const blocked = !isDone && !doneCheck.allowed;
               const isNextUp = nextUpTask?.id === task.id;
               const color = task.category?.color || "#09A1A1";
 
@@ -314,20 +350,16 @@ export default function DashboardPage() {
                     type="button"
                     role="checkbox"
                     aria-checked={isDone}
-                    disabled={togglingId === task.id || isFuture}
-                    title={
-                      isFuture
-                        ? "You can mark this done on the day"
-                        : undefined
-                    }
+                    disabled={togglingId === task.id || blocked}
+                    title={blocked ? doneCheck.reason : undefined}
                     onClick={() => handleToggleDone(task)}
                     aria-label={
-                      isFuture
-                        ? "You can mark this done on the day"
+                      blocked
+                        ? doneCheck.reason
                         : `Mark ${task.title} as ${isDone ? "pending" : "done"}`
                     }
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
-                      isFuture
+                      blocked
                         ? "cursor-not-allowed border-sky-300 bg-sky-50 text-transparent opacity-55 dark:border-[#30525C] dark:bg-[#1A333A]"
                         : isDone
                           ? "check-pop border-brand-600 bg-brand-600 text-white dark:border-[#09A1A1] dark:bg-[#09A1A1] dark:text-[#0B1F24]"
@@ -377,6 +409,14 @@ export default function DashboardPage() {
             })}
           </ul>
         </Card>
+      )}
+
+      {toast && (
+        <Toast
+          message={toast.message}
+          tone={toast.tone}
+          onDismiss={() => setToast(null)}
+        />
       )}
     </main>
   );

@@ -35,8 +35,44 @@ export function getCurrentMinutes(timezone) {
   return safeNow.hour * 60 + safeNow.minute;
 }
 
+export const FUTURE_DONE_MESSAGE =
+  "You can only complete tasks scheduled for today or earlier.";
+
 export function isFutureDate(dateStr, todayStr) {
   return Boolean(dateStr && todayStr && dateStr > todayStr);
+}
+
+/**
+ * Checks whether a task's start moment has arrived in the user's timezone.
+ * - date < today -> allowed
+ * - date > today -> rejected (FUTURE_DONE_MESSAGE)
+ * - date === today -> allowed iff now >= startTime (same minute is allowed)
+ */
+export function checkCanMarkDone({ date, startTime }, nowDateTime, timezone) {
+  if (!date || !startTime) return { allowed: false, reason: FUTURE_DONE_MESSAGE };
+
+  const zone = timezone || "UTC";
+  const baseNow = DateTime.isDateTime(nowDateTime)
+    ? nowDateTime.setZone(zone)
+    : DateTime.now().setZone(zone);
+  const now = baseNow.isValid ? baseNow : DateTime.local();
+  const today = now.toISODate();
+
+  if (date < today) return { allowed: true, reason: null };
+  if (date > today) return { allowed: false, reason: FUTURE_DONE_MESSAGE };
+
+  const nowMinutes = now.hour * 60 + now.minute;
+  const startMinutes = timeToMinutes(startTime);
+  if (nowMinutes >= startMinutes) return { allowed: true, reason: null };
+
+  return {
+    allowed: false,
+    reason: `You can mark this task done from ${startTime}.`,
+  };
+}
+
+export function canMarkDone(task, nowDateTime, timezone) {
+  return checkCanMarkDone(task, nowDateTime, timezone).allowed;
 }
 
 export function isPastDate(dateStr, todayStr) {

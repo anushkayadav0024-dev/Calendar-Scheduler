@@ -86,6 +86,7 @@ describe("task rules (future DONE blocking & duplicate prevention)", () => {
   });
 
   test("accepts marking DONE on today and on a past date", async () => {
+    const fixedNow = DateTime.fromISO(`${todayStr}T18:00`, { zone: USER_TZ });
     const { task: todayTask } = await taskService.createTask(
       userId,
       {
@@ -96,7 +97,7 @@ describe("task rules (future DONE blocking & duplicate prevention)", () => {
         status: "PENDING",
         remindBeforeMin: 10,
       },
-      { userTimezone: USER_TZ }
+      { userTimezone: USER_TZ, now: fixedNow }
     );
 
     // Seed existing past task directly since creating new tasks on past days is blocked
@@ -116,13 +117,13 @@ describe("task rules (future DONE blocking & duplicate prevention)", () => {
       userId,
       todayTask.id,
       { status: "DONE" },
-      { userTimezone: USER_TZ }
+      { userTimezone: USER_TZ, now: fixedNow }
     );
     const pastDone = await taskService.updateTask(
       userId,
       pastTask.id,
       { status: "DONE" },
-      { userTimezone: USER_TZ }
+      { userTimezone: USER_TZ, now: fixedNow }
     );
 
     expect(todayDone.task.status).toBe("DONE");
@@ -130,6 +131,7 @@ describe("task rules (future DONE blocking & duplicate prevention)", () => {
   });
 
   test("moving a DONE task to a future date resets its status to PENDING", async () => {
+    const fixedNow = DateTime.fromISO(`${todayStr}T18:00`, { zone: USER_TZ });
     const { task: doneTask } = await taskService.createTask(
       userId,
       {
@@ -140,14 +142,14 @@ describe("task rules (future DONE blocking & duplicate prevention)", () => {
         status: "DONE",
         remindBeforeMin: 10,
       },
-      { userTimezone: USER_TZ }
+      { userTimezone: USER_TZ, now: fixedNow }
     );
 
     const moved = await taskService.moveTask(
       userId,
       doneTask.id,
       { date: tomorrowStr },
-      { userTimezone: USER_TZ }
+      { userTimezone: USER_TZ, now: fixedNow }
     );
 
     expect(moved.task.date).toBe(tomorrowStr);
@@ -164,14 +166,14 @@ describe("task rules (future DONE blocking & duplicate prevention)", () => {
         status: "DONE",
         remindBeforeMin: 10,
       },
-      { userTimezone: USER_TZ }
+      { userTimezone: USER_TZ, now: fixedNow }
     );
 
     const patched = await taskService.updateTask(
       userId,
       doneTask2.id,
       { date: twoDaysLaterStr },
-      { userTimezone: USER_TZ }
+      { userTimezone: USER_TZ, now: fixedNow }
     );
 
     expect(patched.task.date).toBe(twoDaysLaterStr);
