@@ -321,7 +321,7 @@ async function repeatDay(userId, { fromDate, toDates }, options = {}) {
     );
 
     return { createdTasks, skipped, existingNonSkipped };
-  });
+  }, { maxWait: 10000, timeout: 30000 });
 
   const conflicts = collectConflicts(
     result.createdTasks,
