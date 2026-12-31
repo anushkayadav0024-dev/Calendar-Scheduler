@@ -1,12 +1,11 @@
-// Prisma schema configured for SQLite (local development).
-// We may migrate the datasource provider to "postgresql" at deployment.
+// Prisma schema configured for PostgreSQL (Neon).
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -76,7 +75,7 @@ model Task {
   // Local start/end times in 24-hour "HH:mm" format
   startTime       String
   endTime         String
-  // SQLite does not support Prisma enums, so status is a String.
+  // Kept as String for compatibility with existing API/Zod validation.
   // Allowed values (enforced by Zod): "PENDING" | "DONE" | "SKIPPED"
   status          String    @default("PENDING")
   recurrenceId    String?
