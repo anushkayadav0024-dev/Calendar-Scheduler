@@ -11,6 +11,7 @@ node_modules/
 *.db-journal
 *.db-shm
 *.db-wal
+*.bak
 server/prisma/dev.db
 
 # Note on Prisma migrations:

@@ -12,6 +12,9 @@ const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
 
+// Trust Render's reverse proxy so express-rate-limit uses the real client IP
+app.set("trust proxy", 1);
+
 // Adds secure HTTP response headers (X-Content-Type-Options, etc.)
 app.use(helmet());
 
