@@ -2,7 +2,7 @@
   "name": "calendar-scheduler-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Backend API for calendar-scheduler",
+  "description": "Express + Prisma backend API for Student Planner (calendar-scheduler)",
   "main": "src/index.js",
   "scripts": {
     "dev": "node --watch src/index.js",

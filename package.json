@@ -2,11 +2,14 @@
   "name": "calendar-scheduler",
   "version": "1.0.0",
   "private": true,
-  "description": "Calendly-style scheduling app monorepo (SQLite + Prisma locally)",
+  "description": "Full-stack student planner monorepo (React + Vite + Tailwind, Express 5 + Prisma + PostgreSQL)",
+  "homepage": "./README.md",
   "scripts": {
     "server:dev": "npm --prefix server run dev",
     "server:migrate": "npm --prefix server run prisma:migrate",
     "server:studio": "npm --prefix server run prisma:studio",
-    "client:dev": "npm --prefix client run dev"
+    "client:dev": "npm --prefix client run dev",
+    "client:build": "npm --prefix client run build",
+    "test": "npm --prefix server test"
   }
 }
